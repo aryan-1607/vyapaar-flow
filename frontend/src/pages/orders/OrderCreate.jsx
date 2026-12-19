@@ -1,0 +1,503 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Minus, Plus, Search, Trash2, UserPlus } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { customersApi, ordersApi, productsApi } from '../../api/endpoints';
+import { useAuth } from '../../auth/AuthContext';
+import { can } from '../../utils/permissions';
+import { formatMoney, toNumber } from '../../utils/format';
+import { calculateOrderTotals } from '../../utils/orderTotals';
+import { getErrorMessage } from '../../utils/errors';
+import { useDebounce } from '../../hooks/useDebounce';
+import { PageHeader } from '../../components/PageHeader';
+import { CustomerFormModal } from '../customers/CustomerFormModal';
+
+export function OrderCreate() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
+
+  const allowed = can(user?.role, 'order:create');
+  const initialCustomerId = searchParams.get('customerId');
+
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false);
+  const [quickCustomerOpen, setQuickCustomerOpen] = useState(false);
+
+  const [productSearch, setProductSearch] = useState('');
+  const [lines, setLines] = useState([]);
+  const [discount, setDiscount] = useState('0');
+
+  const debouncedCustomerSearch = useDebounce(customerSearch, 300);
+  const debouncedProductSearch = useDebounce(productSearch, 300);
+
+  useEffect(() => {
+    document.title = 'New Order — VyaparFlow';
+  }, []);
+
+  // Preselect customer if customerId is passed via query param
+  const { data: preselectedCustomer } = useQuery({
+    queryKey: ['customer', initialCustomerId],
+    queryFn: () => customersApi.get(initialCustomerId),
+    enabled: Boolean(initialCustomerId) && allowed,
+  });
+
+  useEffect(() => {
+    if (preselectedCustomer && !selectedCustomer) {
+      setSelectedCustomer(preselectedCustomer);
+    }
+  }, [preselectedCustomer, selectedCustomer]);
+
+  const { data: customersData } = useQuery({
+    queryKey: ['customers', { search: debouncedCustomerSearch, limit: 10, picker: true }],
+    queryFn: () => customersApi.list({ search: debouncedCustomerSearch, limit: 10 }),
+    enabled: allowed,
+  });
+
+  const { data: productsData, refetch: refetchProducts } = useQuery({
+    queryKey: ['products', { search: debouncedProductSearch, status: 'active', limit: 10, picker: true }],
+    queryFn: () => productsApi.list({ search: debouncedProductSearch, status: 'active', limit: 10 }),
+    enabled: allowed,
+  });
+
+  const totals = useMemo(
+    () => calculateOrderTotals(lines, discount === '' ? 0 : discount),
+    [lines, discount]
+  );
+
+  const createMutation = useMutation({
+    mutationFn: (payload) => ordersApi.create(payload),
+    onSuccess: (created) => {
+      toast.success(`Order ${created.order_no} placed`);
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['product'] });
+      queryClient.invalidateQueries({ queryKey: ['movements'] });
+      queryClient.invalidateQueries({ queryKey: ['low-stock'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['customer'] });
+      navigate(`/orders/${created.id}`);
+    },
+    onError: async (err) => {
+      toast.error(getErrorMessage(err));
+
+      if (err?.code === 'INSUFFICIENT_STOCK' || err?.code === 'PRODUCT_ARCHIVED' || err?.code === 'PRODUCT_NOT_FOUND') {
+        queryClient.invalidateQueries({ queryKey: ['products'] });
+        refetchProducts();
+        const latestList = await Promise.all(
+          lines.map((l) => productsApi.get(l.productId).catch(() => null))
+        );
+        const freshMap = new Map(latestList.filter(Boolean).map((p) => [p.id, p]));
+        setLines((prev) =>
+          prev
+            .filter((l) => {
+              const p = freshMap.get(l.productId);
+              return p && p.status === 'active';
+            })
+            .map((l) => {
+              const p = freshMap.get(l.productId);
+              if (!p) return l;
+              const avail = p.on_hand;
+              return {
+                ...l,
+                available: avail,
+                qty: avail > 0 ? Math.min(l.qty, avail) : 0,
+                warning: avail < l.qty ? `Only ${avail} available` : undefined,
+              };
+            })
+        );
+      } else if (err?.code === 'CUSTOMER_NOT_FOUND') {
+        setSelectedCustomer(null);
+      }
+    },
+  });
+
+  if (!allowed) {
+    return <Navigate to="/403" replace />;
+  }
+
+  const addProduct = (p) => {
+    if (p.on_hand <= 0) return;
+
+    setLines((prev) => {
+      const existing = prev.find((l) => l.productId === p.id);
+      if (existing) {
+        if (existing.qty >= p.on_hand) {
+          toast.error(`Only ${p.on_hand} ${p.unit} available`);
+          return prev;
+        }
+        return prev.map((l) =>
+          l.productId === p.id
+            ? { ...l, qty: l.qty + 1, available: p.on_hand, warning: undefined }
+            : l
+        );
+      }
+      return [
+        ...prev,
+        {
+          productId: p.id,
+          name: p.name,
+          sku: p.sku,
+          unit: p.unit,
+          unitPrice: toNumber(p.sell_price),
+          taxPct: toNumber(p.tax_pct),
+          available: p.on_hand,
+          qty: 1,
+          warning: undefined,
+        },
+      ];
+    });
+  };
+
+  const updateLineQty = (productId, rawVal) => {
+    setLines((prev) =>
+      prev.map((l) => {
+        if (l.productId !== productId) return l;
+        const parsed = Math.floor(Number(rawVal));
+        if (!Number.isFinite(parsed) || parsed < 1) {
+          return { ...l, qty: 1, warning: undefined };
+        }
+        if (parsed > l.available) {
+          return { ...l, qty: l.available, warning: `Only ${l.available} available` };
+        }
+        return { ...l, qty: parsed, warning: undefined };
+      })
+    );
+  };
+
+  const removeLine = (productId) => {
+    setLines((prev) => prev.filter((l) => l.productId !== productId));
+  };
+
+  const hasInvalidLines =
+    lines.length === 0 || lines.some((l) => l.qty < 1 || l.qty > l.available);
+
+  const canPlace = !hasInvalidLines && !totals.discountTooHigh && !createMutation.isPending;
+
+  const handlePlaceOrder = () => {
+    if (!canPlace) return;
+    createMutation.mutate({
+      customerId: selectedCustomer?.id || null,
+      items: lines.map((l) => ({ productId: l.productId, qty: l.qty })),
+      discount: discount === '' ? 0 : Number(discount),
+    });
+  };
+
+  return (
+    <div>
+      <PageHeader title="Create Order" subtitle="Select products and review live totals" />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Left: Customer + Products + Lines */}
+        <div className="space-y-6 lg:col-span-2">
+          {/* Customer Picker */}
+          <div className="card p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-slate-900">Customer</h2>
+              {can(user?.role, 'customer:write') && (
+                <button
+                  type="button"
+                  onClick={() => setQuickCustomerOpen(true)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-500"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  New customer
+                </button>
+              )}
+            </div>
+
+            <div className="relative">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={
+                    customerDropdownOpen
+                      ? customerSearch
+                      : selectedCustomer
+                      ? `${selectedCustomer.name}${selectedCustomer.phone ? ` (${selectedCustomer.phone})` : ''}`
+                      : 'Walk-in customer'
+                  }
+                  onFocus={() => {
+                    setCustomerDropdownOpen(true);
+                    setCustomerSearch('');
+                  }}
+                  onChange={(e) => {
+                    setCustomerDropdownOpen(true);
+                    setCustomerSearch(e.target.value);
+                  }}
+                  placeholder="Search customers..."
+                  className="input"
+                />
+                {selectedCustomer && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCustomer(null);
+                      setCustomerDropdownOpen(false);
+                    }}
+                    className="btn-secondary shrink-0 px-3 py-2 text-xs"
+                  >
+                    Walk-in
+                  </button>
+                )}
+              </div>
+
+              {customerDropdownOpen && (
+                <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCustomer(null);
+                      setCustomerDropdownOpen(false);
+                    }}
+                    className="flex w-full items-center justify-between px-3.5 py-2 text-left text-sm hover:bg-slate-50"
+                  >
+                    <span className="font-medium text-slate-900">Walk-in customer</span>
+                    <span className="text-xs text-slate-400">Default</span>
+                  </button>
+                  {(customersData?.items || []).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCustomer(c);
+                        setCustomerDropdownOpen(false);
+                      }}
+                      className="flex w-full items-center justify-between px-3.5 py-2 text-left text-sm hover:bg-indigo-50"
+                    >
+                      <span className="font-medium text-slate-900">{c.name}</span>
+                      <span className="text-xs text-slate-500">{c.phone || c.email || ''}</span>
+                    </button>
+                  ))}
+                  <div className="border-t border-slate-100 px-3.5 py-1.5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => setCustomerDropdownOpen(false)}
+                      className="text-xs text-slate-500 hover:text-slate-700"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Product Picker */}
+          <div className="card p-5">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900">Add products</h2>
+            <div className="relative mb-3">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                placeholder="Search products by name or SKU..."
+                className="input pl-9"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {(productsData?.items || []).map((p) => {
+                const out = p.on_hand <= 0;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={out}
+                    onClick={() => addProduct(p)}
+                    className={`flex items-center justify-between rounded-lg border p-3 text-left transition ${
+                      out
+                        ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-60'
+                        : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40'
+                    }`}
+                  >
+                    <div className="min-w-0 pr-2">
+                      <p className="truncate text-sm font-medium text-slate-900">{p.name}</p>
+                      <p className="text-xs text-slate-500">
+                        {p.sku} · {formatMoney(p.sell_price)}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      {out ? (
+                        <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                          Out of stock
+                        </span>
+                      ) : (
+                        <span className="text-xs font-medium text-emerald-700">
+                          {p.on_hand} {p.unit}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Order Items Table */}
+          <div className="card overflow-hidden">
+            <div className="border-b border-slate-200 px-5 py-3.5">
+              <h2 className="text-sm font-semibold text-slate-900">Order items ({lines.length})</h2>
+            </div>
+
+            {lines.length === 0 ? (
+              <div className="px-5 py-10 text-center text-sm text-slate-500">
+                Search and select products above to add items
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                  <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Product</th>
+                      <th className="px-4 py-3">Unit price</th>
+                      <th className="px-4 py-3">Qty</th>
+                      <th className="px-4 py-3">Tax %</th>
+                      <th className="px-4 py-3">Line total</th>
+                      <th className="px-4 py-3" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 bg-white">
+                    {lines.map((l) => (
+                      <tr key={l.productId}>
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-slate-900">{l.name}</p>
+                          <p className="text-xs text-slate-400">
+                            {l.sku} · Max {l.available}
+                          </p>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">
+                          {formatMoney(l.unitPrice)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              aria-label="Decrease qty"
+                              onClick={() => updateLineQty(l.productId, l.qty - 1)}
+                              disabled={l.qty <= 1}
+                              className="rounded border border-slate-300 p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                            >
+                              <Minus className="h-3.5 w-3.5" />
+                            </button>
+                            <input
+                              type="number"
+                              min={1}
+                              max={l.available}
+                              value={l.qty}
+                              onChange={(e) => updateLineQty(l.productId, e.target.value)}
+                              className="input w-16 px-2 py-1 text-center"
+                            />
+                            <button
+                              type="button"
+                              aria-label="Increase qty"
+                              onClick={() => updateLineQty(l.productId, l.qty + 1)}
+                              disabled={l.qty >= l.available}
+                              className="rounded border border-slate-300 p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          {l.warning && <p className="mt-1 text-xs text-red-600">{l.warning}</p>}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">{l.taxPct}%</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
+                          {formatMoney(l.unitPrice * l.qty)}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            aria-label="Remove item"
+                            onClick={() => removeLine(l.productId)}
+                            className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Sticky Summary Card */}
+        <div className="lg:col-span-1">
+          <div className="card sticky top-20 p-5">
+            <h2 className="mb-4 text-base font-semibold text-slate-900">Order Summary</h2>
+
+            <dl className="space-y-3 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Customer</dt>
+                <dd className="font-medium text-slate-900">
+                  {selectedCustomer ? selectedCustomer.name : 'Walk-in'}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Subtotal</dt>
+                <dd className="font-medium text-slate-900">{formatMoney(totals.subtotal)}</dd>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="order-discount" className="text-slate-500">
+                    Discount (₹)
+                  </label>
+                  <input
+                    id="order-discount"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={discount}
+                    onChange={(e) => setDiscount(e.target.value)}
+                    className={`input w-28 text-right ${totals.discountTooHigh ? 'input-error' : ''}`}
+                  />
+                </div>
+                {totals.discountTooHigh && (
+                  <p className="mt-1 text-right text-xs text-red-600">
+                    Discount cannot exceed subtotal
+                  </p>
+                )}
+              </div>
+
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Tax</dt>
+                <dd className="font-medium text-slate-900">{formatMoney(totals.tax)}</dd>
+              </div>
+
+              <div className="flex items-baseline justify-between border-t border-slate-200 pt-3">
+                <dt className="text-base font-semibold text-slate-900">Grand total</dt>
+                <dd className="text-2xl font-bold text-slate-900">{formatMoney(totals.total)}</dd>
+              </div>
+            </dl>
+
+            <p className="mt-3 text-xs text-slate-400">
+              Final totals are verified and calculated on the server.
+            </p>
+
+            <button
+              type="button"
+              disabled={!canPlace}
+              onClick={handlePlaceOrder}
+              className="btn-primary mt-5 w-full py-2.5"
+            >
+              {createMutation.isPending ? 'Placing...' : 'Place order'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <CustomerFormModal
+        open={quickCustomerOpen}
+        onClose={() => setQuickCustomerOpen(false)}
+        onSuccess={(saved) => setSelectedCustomer(saved)}
+      />
+    </div>
+  );
+}

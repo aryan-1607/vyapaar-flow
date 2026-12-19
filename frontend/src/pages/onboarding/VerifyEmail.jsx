@@ -1,0 +1,406 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useMutation } from '@tanstack/react-query';
+import { ArrowRight, CheckCircle2, Edit2, Eye, EyeOff, Mail, Send, ShieldCheck } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { authApi } from '../../api/endpoints';
+import { useAuth } from '../../auth/AuthContext';
+import { getErrorMessage } from '../../utils/errors';
+
+export function VerifyEmail() {
+  const { user, setUser } = useAuth();
+  const navigate = useNavigate();
+
+  const initialTarget = user?.pendingEmail || user?.email || '';
+  const [editingEmail, setEditingEmail] = useState(false);
+  const [emailInput, setEmailInput] = useState(initialTarget);
+  const [otpTargetEmail, setOtpTargetEmail] = useState(initialTarget);
+  const [otpDispatched, setOtpDispatched] = useState(false);
+  const [digits, setDigits] = useState(() => Array(8).fill(''));
+  const [showOtp, setShowOtp] = useState(false);
+  const [resendSeconds, setResendSeconds] = useState(0);
+  const [serverError, setServerError] = useState('');
+  const inputRefs = useRef([]);
+
+  useEffect(() => {
+    document.title = 'Verify Email — VyaparFlow';
+  }, []);
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const t = setTimeout(() => setResendSeconds((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendSeconds]);
+
+  // F3: OTP is ONLY sent when user explicitly clicks the button (no auto-send on refresh/revisit)
+  const sendOtpMutation = useMutation({
+    mutationFn: (targetEmail) => authApi.sendOtp({ email: targetEmail }),
+    onSuccess: (res) => {
+      setServerError('');
+      setOtpTargetEmail(res.email);
+      setEditingEmail(false);
+      setOtpDispatched(true);
+      setDigits(Array(8).fill(''));
+      setResendSeconds(res.cooldownSeconds || 60);
+      toast.success(`8-digit verification code sent to ${res.email}`);
+      setTimeout(() => inputRefs.current[0]?.focus(), 50);
+    },
+    onError: (err) => {
+      const msg = getErrorMessage(err);
+      setServerError(msg);
+      if (err?.retryAfterSeconds) {
+        setResendSeconds(err.retryAfterSeconds);
+      }
+      toast.error(msg);
+    },
+  });
+
+  const verifyOtpMutation = useMutation({
+    mutationFn: (otp) => authApi.verifyOtp({ otp }),
+    onSuccess: (updatedUser) => {
+      setServerError('');
+      setUser(updatedUser);
+      toast.success('Email verified!');
+      const canConfigOrg = ['owner', 'admin'].includes(updatedUser.role);
+      if (canConfigOrg && !updatedUser.onboardingCompleted) {
+        navigate('/onboarding/organization', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
+    },
+    onError: (err) => {
+      const msg = getErrorMessage(err);
+      setServerError(msg);
+      if (err?.code === 'OTP_INVALIDATED') {
+        setDigits(Array(8).fill(''));
+        setOtpDispatched(false);
+      }
+      toast.error(msg);
+    },
+  });
+
+  const handleSkipToApp = () => {
+    const canConfigOrg = ['owner', 'admin'].includes(user?.role);
+    if (canConfigOrg && !user?.onboardingCompleted) {
+      navigate('/onboarding/organization', { replace: true });
+    } else {
+      navigate('/dashboard', { replace: true });
+    }
+  };
+
+  const handleSendEmailSubmit = (e) => {
+    e?.preventDefault();
+    setServerError('');
+    const trimmed = emailInput.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+    sendOtpMutation.mutate(trimmed);
+  };
+
+  const handleDigitChange = (idx, val) => {
+    const clean = val.replace(/\D/g, '');
+    if (!clean) {
+      setDigits((prev) => {
+        const next = [...prev];
+        next[idx] = '';
+        return next;
+      });
+      return;
+    }
+
+    if (clean.length > 1) {
+      const next = [...digits];
+      for (let i = 0; i < clean.length && idx + i < 8; i += 1) {
+        next[idx + i] = clean[i];
+      }
+      setDigits(next);
+      const focusIdx = Math.min(7, idx + clean.length);
+      inputRefs.current[focusIdx]?.focus();
+      return;
+    }
+
+    setDigits((prev) => {
+      const next = [...prev];
+      next[idx] = clean;
+      return next;
+    });
+    if (idx < 7) {
+      inputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleDigitKeyDown = (idx, e) => {
+    if (e.key === 'Backspace' && !digits[idx] && idx > 0) {
+      inputRefs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && idx > 0) {
+      inputRefs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && idx < 7) {
+      inputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e) => {
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 8);
+    if (!pasted) return;
+    e.preventDefault();
+    const next = Array(8).fill('');
+    for (let i = 0; i < pasted.length; i += 1) next[i] = pasted[i];
+    setDigits(next);
+    inputRefs.current[Math.min(7, pasted.length - 1)]?.focus();
+  };
+
+  const otpValue = digits.join('');
+  const canVerify = otpValue.length === 8 && !verifyOtpMutation.isPending;
+
+  const handleVerifySubmit = (e) => {
+    e.preventDefault();
+    if (!canVerify) return;
+    setServerError('');
+    verifyOtpMutation.mutate(otpValue);
+  };
+
+  return (
+    <div className="mx-auto max-w-xl">
+      <div className="card overflow-hidden shadow-md">
+        <div className="border-b border-slate-100 bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-5 text-white">
+          <div className="flex items-center gap-4">
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.name}
+                className="h-12 w-12 rounded-full border-2 border-white/40 object-cover"
+              />
+            ) : (
+              <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/30 bg-white/15 text-base font-bold">
+                {(user?.name || 'U').charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-indigo-100">Security Verification</p>
+              <h1 className="truncate text-lg font-bold">Welcome, {user?.name}!</h1>
+              <p className="truncate text-xs text-indigo-100">{otpTargetEmail || user?.email}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-6 sm:p-8">
+          {user?.pendingEmail && (
+            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
+              Pending email change: verify <span className="font-semibold">{user.pendingEmail}</span> to switch from{' '}
+              <span className="font-medium">{user.email}</span>.
+            </div>
+          )}
+
+          {serverError && (
+            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+              <p>{serverError}</p>
+            </div>
+          )}
+
+          {editingEmail ? (
+            <form onSubmit={handleSendEmailSubmit} className="space-y-5">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <Mail className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">Change verification email</h2>
+                  <p className="mt-0.5 text-sm text-slate-500">
+                    Enter the email address where you want to receive the 8-digit verification code.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Email address</label>
+                <input
+                  type="email"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="you@company.com"
+                  className="input"
+                  autoFocus
+                />
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingEmail(false);
+                    setServerError('');
+                  }}
+                  className="btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={sendOtpMutation.isPending || resendSeconds > 0}
+                  className="btn-primary flex-1 py-2.5"
+                >
+                  {sendOtpMutation.isPending
+                    ? 'Sending OTP...'
+                    : resendSeconds > 0
+                      ? `Wait ${resendSeconds}s`
+                      : 'Send 8-Digit OTP'}
+                </button>
+              </div>
+            </form>
+          ) : !otpDispatched ? (
+            <div className="space-y-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                    <ShieldCheck className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900">Verify your email address</h2>
+                    <p className="mt-0.5 text-sm text-slate-500">
+                      Click the button below to send an 8-digit verification code to{' '}
+                      <span className="font-semibold text-slate-800">{otpTargetEmail}</span>.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailInput(otpTargetEmail);
+                    setEditingEmail(true);
+                    setServerError('');
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-500"
+                >
+                  <Edit2 className="h-3.5 w-3.5" />
+                  Edit
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={sendOtpMutation.isPending || resendSeconds > 0}
+                onClick={() => sendOtpMutation.mutate(otpTargetEmail)}
+                className="btn-primary w-full py-2.5"
+              >
+                <Send className="h-4 w-4" />
+                {sendOtpMutation.isPending
+                  ? 'Sending OTP...'
+                  : resendSeconds > 0
+                    ? `Resend available in ${resendSeconds}s`
+                    : 'Send 8-Digit Verification Code'}
+              </button>
+
+              {!user?.emailVerificationRequired && (
+                <button
+                  type="button"
+                  onClick={handleSkipToApp}
+                  className="btn-secondary w-full py-2.5"
+                >
+                  Skip for now &amp; continue
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          ) : (
+            <form onSubmit={handleVerifySubmit} className="space-y-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                    <ShieldCheck className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900">Enter your 8-digit code</h2>
+                    <p className="mt-0.5 text-sm text-slate-500">
+                      A verification code was sent to{' '}
+                      <span className="font-semibold text-slate-800">{otpTargetEmail}</span>. Check your inbox (or spam folder).
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailInput(otpTargetEmail);
+                    setEditingEmail(true);
+                    setServerError('');
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-500"
+                >
+                  <Edit2 className="h-3.5 w-3.5" />
+                  Edit
+                </button>
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label className="block text-xs font-medium uppercase tracking-wide text-slate-500">
+                    8-Digit Email OTP
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowOtp((v) => !v)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-700"
+                  >
+                    {showOtp ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    {showOtp ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+                <div className="grid grid-cols-8 gap-1.5 sm:gap-2.5" onPaste={handlePaste}>
+                  {digits.map((digit, idx) => (
+                    <input
+                      key={idx}
+                      ref={(el) => {
+                        inputRefs.current[idx] = el;
+                      }}
+                      type={showOtp ? 'text' : 'password'}
+                      inputMode="numeric"
+                      autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                      maxLength={8}
+                      value={digit}
+                      onChange={(e) => handleDigitChange(idx, e.target.value)}
+                      onKeyDown={(e) => handleDigitKeyDown(idx, e)}
+                      aria-label={`OTP digit ${idx + 1}`}
+                      className="h-12 w-full rounded-lg border border-slate-300 bg-white text-center text-lg font-bold text-slate-900 shadow-2xs transition focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-slate-500">
+                <span>Didn&apos;t receive the email?</span>
+                {resendSeconds > 0 ? (
+                  <span className="font-medium text-slate-600">Resend OTP in {resendSeconds}s</span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={sendOtpMutation.isPending}
+                    onClick={() => sendOtpMutation.mutate(otpTargetEmail)}
+                    className="font-semibold text-indigo-600 hover:text-indigo-500"
+                  >
+                    {sendOtpMutation.isPending ? 'Sending...' : 'Resend OTP'}
+                  </button>
+                )}
+              </div>
+
+              <button type="submit" disabled={!canVerify} className="btn-primary w-full py-2.5">
+                <CheckCircle2 className="h-4 w-4" />
+                {verifyOtpMutation.isPending ? 'Verifying...' : 'Verify & Continue'}
+              </button>
+
+              {!user?.emailVerificationRequired && (
+                <button
+                  type="button"
+                  onClick={handleSkipToApp}
+                  className="btn-secondary w-full"
+                >
+                  Continue without verifying for now
+                </button>
+              )}
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

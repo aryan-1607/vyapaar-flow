@@ -1,0 +1,339 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useMutation } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Boxes,
+  Building,
+  Check,
+  Factory,
+  PackageCheck,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  Truck,
+  Warehouse,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { authApi } from '../../api/endpoints';
+import { useAuth } from '../../auth/AuthContext';
+import { getErrorMessage } from '../../utils/errors';
+import { LoadingPage } from '../../components/LoadingPage';
+
+const INVENTORY_TYPES = [
+  {
+    id: 'Track & manage Inventory',
+    title: 'Track & manage Inventory',
+    description: 'Real-time stock visibility, reorder alerts, SKU & batch/serial tracking',
+    badge: 'Most Popular',
+    icon: Truck,
+  },
+  {
+    id: 'Manage warehouses',
+    title: 'Manage warehouses & bins',
+    description: 'Multi-location stock, inter-warehouse transfers, bin & zone tracking',
+    icon: Warehouse,
+  },
+  {
+    id: 'Sell across multiple channels',
+    title: 'Sell across multiple channels',
+    description: 'List, sell, and fulfill orders across Shopify, Amazon, Flipkart & B2B',
+    icon: ShoppingBag,
+  },
+  {
+    id: 'Manufacture or assemble products',
+    title: 'Manufacture or assemble products',
+    description: 'Bills of materials (BOM), kitting, assemblies & component tracking',
+    icon: Factory,
+  },
+  {
+    id: 'Purchase and Supplier management',
+    title: 'Purchase & Supplier management',
+    description: 'Purchase orders, vendor management, goods receipt (GRN) & receiving',
+    icon: PackageCheck,
+  },
+  {
+    id: 'Wholesale & B2B distribution',
+    title: 'Wholesale & B2B distribution',
+    description: 'Bulk tier pricing, GST invoicing, dispatch tracking & credit control',
+    icon: Building,
+  },
+  {
+    id: 'Retail & POS billing',
+    title: 'Retail & quick counter billing',
+    description: 'Fast walk-in checkout, returns handling, barcode & receipt workflows',
+    icon: Store,
+  },
+  {
+    id: 'Something else',
+    title: 'Something else / Custom setup',
+    description: 'Looking for flexibility? Explore all VyaparFlow inventory & order tools',
+    icon: Boxes,
+  },
+];
+
+const EXTRA_CAPABILITIES = [
+  'Low-stock automated alerts',
+  'GST / Tax-ready invoicing',
+  'Barcode & SKU labeling',
+  'Customer order history',
+  'Immutable stock ledger',
+  'Multi-user team roles',
+];
+
+const SKU_SCALES = ['Under 100 SKUs', '100 – 1,000 SKUs', '1,000 – 10,000 SKUs', '10,000+ SKUs'];
+
+const SALES_CHANNELS = ['Walk-in / Counter', 'B2B Wholesale', 'Own Online Store', 'Marketplaces'];
+
+export function InventoryType() {
+  const { user, setUser } = useAuth();
+  const navigate = useNavigate();
+
+  const org = user?.organization || {};
+  const [selectedType, setSelectedType] = useState(org.inventoryType || 'Track & manage Inventory');
+  const [capabilities, setCapabilities] = useState(
+    org.inventoryCapabilities?.length ? org.inventoryCapabilities : ['Low-stock automated alerts', 'Immutable stock ledger']
+  );
+  const [skuScale, setSkuScale] = useState(org.skuScale || '100 – 1,000 SKUs');
+  const [salesChannels, setSalesChannels] = useState(
+    org.salesChannels?.length ? org.salesChannels : ['Walk-in / Counter', 'B2B Wholesale']
+  );
+  const [launching, setLaunching] = useState(false);
+
+  useEffect(() => {
+    document.title = 'Choose Inventory Type — VyaparFlow';
+  }, []);
+
+  const mutation = useMutation({
+    mutationFn: (payload) => authApi.saveOnboardingInventory(payload),
+    onSuccess: (updated) => {
+      setLaunching(true);
+      setTimeout(() => {
+        setUser(updated);
+        toast.success('Workspace ready!');
+        navigate('/dashboard', { replace: true });
+      }, 900);
+    },
+    onError: (err) => {
+      setLaunching(false);
+      toast.error(getErrorMessage(err));
+    },
+  });
+
+  const toggleItem = (list, setList, item) => {
+    setList(list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+  };
+
+  if (launching) {
+    return (
+      <LoadingPage
+        title="Launching your workspace"
+        subtitle={`Tailoring ${user?.tenantName || 'your organization'} for ${selectedType}...`}
+        steps={[
+          { label: 'Email address verified', done: true },
+          { label: 'Organization profile configured', done: true },
+          { label: 'Setting up inventory dashboard & ledger', done: false },
+        ]}
+      />
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <div className="card p-6 shadow-md sm:p-8">
+        <div className="mb-6">
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+            <Sparkles className="h-3.5 w-3.5" />
+            Final Step
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            What will you be using VyaparFlow for?
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Pick your primary inventory workflow and optional tools — we will tailor your workspace to match.
+          </p>
+        </div>
+
+        {/* Primary Inventory Type Grid */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {INVENTORY_TYPES.map((item) => {
+            const Icon = item.icon;
+            const selected = selectedType === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedType(item.id)}
+                className={`group flex items-center justify-between gap-4 rounded-xl border p-4 text-left transition ${
+                  selected
+                    ? 'border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-600/15'
+                    : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                }`}
+              >
+                <div className="flex items-start gap-3.5">
+                  <span
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
+                      selected
+                        ? 'border-indigo-600 bg-indigo-600 text-white'
+                        : 'border-slate-300 bg-white'
+                    }`}
+                  >
+                    {selected && <Check className="h-3 w-3" />}
+                  </span>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-900">{item.title}</span>
+                      {item.badge && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                          {item.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500">{item.description}</p>
+                  </div>
+                </div>
+
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
+                    selected
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200/70'
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Extra Customization Options */}
+        <div className="mt-8 space-y-6 rounded-xl border border-slate-200 bg-slate-50/70 p-5">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">
+              Additional features you want enabled
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">Select all that apply to your workflow.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {EXTRA_CAPABILITIES.map((cap) => {
+                const active = capabilities.includes(cap);
+                return (
+                  <button
+                    key={cap}
+                    type="button"
+                    onClick={() => toggleItem(capabilities, setCapabilities, cap)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? 'border-indigo-600 bg-indigo-600 text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'
+                    }`}
+                  >
+                    {active && <Check className="h-3 w-3" />}
+                    {cap}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Expected catalog size</h3>
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                {SKU_SCALES.map((scale) => {
+                  const active = skuScale === scale;
+                  return (
+                    <button
+                      key={scale}
+                      type="button"
+                      onClick={() => setSkuScale(scale)}
+                      className={`rounded-lg border px-3 py-2 text-left text-xs font-medium transition ${
+                        active
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {scale}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Sales channels</h3>
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                {SALES_CHANNELS.map((ch) => {
+                  const active = salesChannels.includes(ch);
+                  return (
+                    <button
+                      key={ch}
+                      type="button"
+                      onClick={() => toggleItem(salesChannels, setSalesChannels, ch)}
+                      className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-left text-xs font-medium transition ${
+                        active
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
+                          active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300'
+                        }`}
+                      >
+                        {active && <Check className="h-2.5 w-2.5" />}
+                      </span>
+                      <span className="truncate">{ch}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Actions */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
+          <button
+            type="button"
+            onClick={() => navigate('/onboarding/organization')}
+            disabled={mutation.isPending}
+            className="btn-secondary"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Go Back
+          </button>
+
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              disabled={mutation.isPending}
+              onClick={() => mutation.mutate({ skip: true })}
+              className="text-sm font-medium text-slate-500 underline-offset-4 hover:text-slate-700 hover:underline"
+            >
+              Skip for Now
+            </button>
+            <button
+              type="button"
+              disabled={mutation.isPending}
+              onClick={() =>
+                mutation.mutate({
+                  inventoryType: selectedType,
+                  inventoryCapabilities: capabilities,
+                  skuScale,
+                  salesChannels,
+                  skip: false,
+                })
+              }
+              className="btn-primary px-6 py-2.5"
+            >
+              {mutation.isPending ? 'Saving...' : 'Finish & Launch'}
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
