@@ -8,7 +8,7 @@ import {
   ShoppingCart,
   Users,
   UserCog,
-  User,
+  Settings,
   LogOut,
   Menu,
   X,
@@ -47,7 +47,7 @@ export function AppLayout() {
         ]
       : []),
     ...(can(user?.role, 'team:manage') ? [{ to: '/team', label: 'Team', icon: UserCog }] : []),
-    { to: '/profile', label: 'Profile', icon: User },
+    { to: '/profile', label: 'Profile & Settings', icon: Settings },
   ];
 
   const handleLogout = async () => {
@@ -65,10 +65,10 @@ export function AppLayout() {
             to={item.to}
             onClick={onClickItem}
             className={({ isActive }) =>
-              `flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition ${
+              `flex items-center justify-between rounded-lg px-3 py-2 text-sm font-bold transition ${
                 isActive
-                  ? 'bg-indigo-50 text-indigo-700'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-[#FF6F61]/18 text-[#FFA196] ring-1 ring-[#FF6F61]/30'
+                  : 'text-[#FBF3E4]/80 hover:bg-white/8 hover:text-[#FBF3E4]'
               }`
             }
           >
@@ -88,12 +88,12 @@ export function AppLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex print:hidden">
-        <div className="border-b border-slate-200 px-5 py-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Company</p>
-          <p className="mt-0.5 truncate text-base font-bold text-slate-900" title={user?.tenantName}>
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#050E1C] text-[#FBF3E4] md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto print:hidden">
+        <div className="border-b border-white/10 px-5 py-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FBF3E4]/60">Company</p>
+          <p className="mt-0.5 truncate text-base font-bold text-[#FBF3E4]" title={user?.tenantName}>
             {user?.tenantName || 'Workspace'}
           </p>
         </div>
@@ -104,11 +104,11 @@ export function AppLayout() {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 flex md:hidden print:hidden">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMobileOpen(false)} />
-          <aside className="relative z-10 flex w-64 flex-col bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <aside className="relative z-10 flex w-64 flex-col bg-[#050E1C] text-[#FBF3E4] shadow-xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Company</p>
-                <p className="mt-0.5 truncate text-base font-bold text-slate-900">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FBF3E4]/60">Company</p>
+                <p className="mt-0.5 truncate text-base font-bold text-[#FBF3E4]">
                   {user?.tenantName || 'Workspace'}
                 </p>
               </div>
@@ -116,7 +116,7 @@ export function AppLayout() {
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close menu"
-                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+                className="rounded-lg p-1 text-[#FBF3E4]/75 hover:bg-white/10 hover:text-[#FBF3E4]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -128,17 +128,17 @@ export function AppLayout() {
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-6 print:hidden">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 md:px-6 print:hidden">
           <div className="flex min-w-0 items-center gap-3 md:hidden">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
-              className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
+              className="rounded-lg p-1.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="truncate text-sm font-semibold text-slate-900">
+            <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
               {user?.tenantName || 'VyaparFlow'}
             </span>
           </div>
@@ -146,21 +146,21 @@ export function AppLayout() {
           <div className="ml-auto flex items-center gap-3">
             <Link
               to="/profile"
-              title="Edit Profile"
-              className="flex items-center gap-2 rounded-lg px-2 py-1 transition hover:bg-slate-100"
+              title="Profile & Settings"
+              className="flex items-center gap-2 rounded-lg px-2 py-1 transition hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               {user?.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
                   alt={user.name}
-                  className="h-7 w-7 rounded-full border border-slate-200 object-cover"
+                  className="h-7 w-7 rounded-full border border-slate-200 dark:border-slate-800 object-cover"
                 />
               ) : (
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                   {(user?.name || 'U').charAt(0).toUpperCase()}
                 </span>
               )}
-              <span className="hidden text-sm font-medium text-slate-700 sm:inline">{user?.name}</span>
+              <span className="hidden text-sm font-medium text-slate-700 dark:text-slate-300 sm:inline">{user?.name}</span>
               <StatusBadge value={user?.role} />
             </Link>
             <button
@@ -176,9 +176,9 @@ export function AppLayout() {
 
         {/* F3: Soft email verification banner (never locks users out of the app) */}
         {(!user?.emailVerified || user?.pendingEmail) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 md:px-6 print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200 md:px-6 print:hidden">
             <div className="flex items-center gap-2">
-              <MailWarning className="h-4 w-4 shrink-0 text-amber-600" />
+              <MailWarning className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
                 {user?.pendingEmail ? (
                   <>
@@ -193,7 +193,7 @@ export function AppLayout() {
             </div>
             <Link
               to="/onboarding/verify-email"
-              className="font-semibold text-amber-900 underline underline-offset-2 hover:text-amber-700"
+              className="font-semibold text-amber-900 dark:text-amber-200 underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
             >
               Verify email
             </Link>
@@ -202,14 +202,14 @@ export function AppLayout() {
 
         {/* F3/N5: Temporary password prompt for admin-created accounts */}
         {user?.mustChangePassword && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200 bg-indigo-50 px-4 py-2 text-xs text-indigo-900 md:px-6 print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/15 px-4 py-2 text-xs text-indigo-900 dark:text-indigo-200 md:px-6 print:hidden">
             <div className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 shrink-0 text-indigo-600" />
+              <KeyRound className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
               <span>You are using a temporary password. Please set your own password from Profile.</span>
             </div>
             <Link
               to="/profile"
-              className="font-semibold text-indigo-900 underline underline-offset-2 hover:text-indigo-700"
+              className="font-semibold text-indigo-900 dark:text-indigo-200 underline underline-offset-2 hover:text-indigo-700 dark:hover:text-indigo-300"
             >
               Change password
             </Link>

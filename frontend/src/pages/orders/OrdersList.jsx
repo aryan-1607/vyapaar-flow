@@ -30,6 +30,9 @@ export function OrdersList() {
     document.title = 'Orders — VyaparFlow';
   }, []);
 
+  const hasFilters = Boolean(status || debouncedSearch || from || to);
+  const invalidDateRange = Boolean(from && to && from > to);
+
   const params = {
     status: status || undefined,
     search: debouncedSearch || undefined,
@@ -44,6 +47,7 @@ export function OrdersList() {
     queryKey: ['orders', params],
     queryFn: () => ordersApi.list(params),
     placeholderData: keepPreviousData,
+    enabled: !invalidDateRange,
   });
 
   const columns = [
@@ -51,7 +55,7 @@ export function OrdersList() {
       key: 'order_no',
       header: 'Order no.',
       render: (r) => (
-        <Link to={`/orders/${r.id}`} className="font-semibold text-indigo-600 hover:text-indigo-500">
+        <Link to={`/orders/${r.id}`} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
           {r.order_no}
         </Link>
       ),
@@ -59,7 +63,7 @@ export function OrdersList() {
     {
       key: 'customer_name',
       header: 'Customer',
-      render: (r) => r.customer_name || <span className="text-slate-400">Walk-in</span>,
+      render: (r) => r.customer_name || <span className="text-slate-400 dark:text-slate-500">Walk-in</span>,
     },
     {
       key: 'created_at',
@@ -69,7 +73,7 @@ export function OrdersList() {
     {
       key: 'total',
       header: 'Total',
-      render: (r) => <span className="font-semibold text-slate-900">{formatMoney(r.total)}</span>,
+      render: (r) => <span className="font-semibold text-slate-900 dark:text-slate-100">{formatMoney(r.total)}</span>,
     },
     {
       key: 'status',
@@ -95,9 +99,9 @@ export function OrdersList() {
 
       <div className="card mb-4 flex flex-wrap items-end gap-3 p-3.5">
         <div className="relative min-w-[200px] flex-1">
-          <label className="mb-1 block text-xs font-medium text-slate-500">Search</label>
+          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Search</label>
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
               type="text"
               value={search}
@@ -105,14 +109,14 @@ export function OrdersList() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search by order number..."
+              placeholder="Search by order no., customer, date, total, or status..."
               className="input pl-9"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-500">Status</label>
+          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Status</label>
           <select
             value={status}
             onChange={(e) => {
@@ -131,45 +135,73 @@ export function OrdersList() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-500">From</label>
+          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">From</label>
           <input
             type="date"
             value={from}
+            max={to || undefined}
             onChange={(e) => {
               setFrom(e.target.value);
               setPage(1);
             }}
-            className="input w-auto"
+            className={`input w-auto ${invalidDateRange ? 'input-error' : ''}`}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-500">To</label>
+          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">To</label>
           <input
             type="date"
             value={to}
+            min={from || undefined}
             onChange={(e) => {
               setTo(e.target.value);
               setPage(1);
             }}
-            className="input w-auto"
+            className={`input w-auto ${invalidDateRange ? 'input-error' : ''}`}
           />
         </div>
+
+        {(from || to) && (
+          <button
+            type="button"
+            onClick={() => {
+              setFrom('');
+              setTo('');
+              setPage(1);
+            }}
+            className="btn-secondary py-2 text-xs"
+          >
+            Clear dates
+          </button>
+        )}
+
+        {invalidDateRange && (
+          <p className="w-full text-xs font-medium text-red-600 dark:text-red-400">
+            &ldquo;From&rdquo; date cannot be after &ldquo;To&rdquo; date. Please select a valid date range.
+          </p>
+        )}
       </div>
 
       <DataTable
         columns={columns}
-        rows={data?.items || []}
-        loading={isLoading}
-        error={error}
-        emptyMessage="No orders yet. Create your first order."
+        rows={invalidDateRange ? [] : data?.items || []}
+        loading={!invalidDateRange && isLoading}
+        error={invalidDateRange ? null : error}
+        emptyMessage={
+          invalidDateRange
+            ? 'Fix the date range above to view orders.'
+            : hasFilters
+              ? 'No matching orders found.'
+              : 'No orders yet. Create your first order.'
+        }
         emptyAction={
-          canCreate && (
+          !invalidDateRange && !hasFilters && canCreate ? (
             <Link to="/orders/new" className="btn-primary">
               <Plus className="h-4 w-4" />
               New order
             </Link>
-          )
+          ) : null
         }
         onRowClick={(row) => navigate(`/orders/${row.id}`)}
         pagination={

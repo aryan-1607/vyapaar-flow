@@ -7,7 +7,7 @@ export function LoadingPage({
 }) {
   return (
     <div
-      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-indigo-50/50 to-slate-100 px-4"
+      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 dark:from-slate-950 via-indigo-50/50 dark:via-indigo-500/15 to-slate-100 dark:to-slate-900 px-4"
       role="status"
       aria-live="polite"
       aria-label={title}
@@ -15,7 +15,7 @@ export function LoadingPage({
       {/* Subtle decorative glow */}
       <div className="pointer-events-none absolute -top-28 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-indigo-200/30 blur-3xl" />
 
-      <div className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200/80 bg-white/90 p-8 text-center shadow-lg backdrop-blur-sm">
+      <div className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900 p-8 text-center shadow-lg backdrop-blur-sm">
         {/* Animated Logo Ring */}
         <div className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center">
           <span className="absolute inset-0 animate-ping rounded-2xl bg-indigo-400/20" />
@@ -25,25 +25,25 @@ export function LoadingPage({
           </div>
         </div>
 
-        <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">VyaparFlow</p>
-        <h1 className="mt-1.5 text-lg font-bold text-slate-900">{title}</h1>
-        <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">VyaparFlow</p>
+        <h1 className="mt-1.5 text-xl font-bold text-slate-900 dark:text-slate-100">{title}</h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
 
         {/* Indeterminate Shimmer Progress Bar */}
-        <div className="mt-6 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+        <div className="mt-6 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
           <div className="animate-loading-bar h-full w-2/5 rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-600" />
         </div>
 
         {Array.isArray(steps) && steps.length > 0 && (
           <ul className="mt-5 space-y-2 text-left">
             {steps.map((step, i) => (
-              <li key={i} className="flex items-center gap-2 text-xs text-slate-600">
+              <li key={i} className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                 <CheckCircle2
                   className={`h-3.5 w-3.5 shrink-0 ${
                     step.done ? 'text-emerald-500' : 'animate-pulse text-indigo-500'
                   }`}
                 />
-                <span className={step.done ? 'font-medium text-slate-800' : 'text-slate-500'}>
+                <span className={step.done ? 'font-medium text-slate-800 dark:text-slate-200' : 'text-slate-500 dark:text-slate-400'}>
                   {step.label}
                 </span>
               </li>

@@ -110,11 +110,11 @@ export function AiChat() {
         actions={
           <div className="flex items-center gap-3">
             {usage && (
-              <div className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs">
-                <span className="font-semibold text-slate-900">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs">
+                <span className="font-semibold text-slate-900 dark:text-slate-100">
                   {usage.used}/{usage.limit}
                 </span>{' '}
-                <span className="text-slate-500">queries this month</span>
+                <span className="text-slate-500 dark:text-slate-400">queries this month</span>
               </div>
             )}
             <button type="button" onClick={startNewChat} className="btn-secondary text-xs">
@@ -128,7 +128,7 @@ export function AiChat() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
         {/* Conversation History Sidebar */}
         <div className="card max-h-[600px] overflow-y-auto p-3 lg:col-span-1">
-          <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
             Recent Chats
           </p>
           {convListQuery.isLoading ? (
@@ -136,7 +136,7 @@ export function AiChat() {
               <Spinner size="sm" />
             </div>
           ) : !convListQuery.data?.length ? (
-            <p className="px-2 py-4 text-xs text-slate-400">No conversations yet.</p>
+            <p className="px-2 py-4 text-xs text-slate-400 dark:text-slate-500">No conversations yet.</p>
           ) : (
             <div className="space-y-1">
               {convListQuery.data.map((c) => (
@@ -144,8 +144,8 @@ export function AiChat() {
                   key={c.id}
                   className={`group flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 text-xs transition ${
                     activeConvId === c.id
-                      ? 'bg-indigo-50 font-semibold text-indigo-700'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      ? 'bg-indigo-50 dark:bg-indigo-500/15 font-semibold text-indigo-700 dark:text-indigo-300'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   <button
@@ -159,7 +159,7 @@ export function AiChat() {
                     type="button"
                     onClick={() => deleteConvMutation.mutate(c.id)}
                     aria-label="Delete conversation"
-                    className="hidden rounded p-0.5 text-slate-400 hover:text-red-600 group-hover:block"
+                    className="hidden rounded p-0.5 text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 group-hover:block"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -174,13 +174,13 @@ export function AiChat() {
           <div className="flex-1 space-y-4 overflow-y-auto p-5">
             {messages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center text-center">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
                   <Bot className="h-6 w-6" />
                 </div>
-                <h2 className="text-base font-semibold text-slate-900">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   Ask anything about your workspace
                 </h2>
-                <p className="mt-1 max-w-md text-xs text-slate-500">
+                <p className="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
                   All answers come strictly from your company&apos;s own data using safe read-only analytics tools.
                 </p>
                 <div className="mt-5 flex max-w-xl flex-wrap justify-center gap-2">
@@ -190,7 +190,7 @@ export function AiChat() {
                       type="button"
                       disabled={quotaExceeded}
                       onClick={() => handleSend(p)}
-                      className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                      className="rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 transition hover:border-indigo-300 dark:hover:border-indigo-500/30 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 hover:text-indigo-700 dark:hover:text-indigo-300"
                     >
                       {p}
                     </button>
@@ -207,7 +207,7 @@ export function AiChat() {
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
                       m.role === 'user'
                         ? 'bg-indigo-600 text-white'
-                        : 'border border-slate-200 bg-slate-50 text-slate-800'
+                        : 'border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200'
                     }`}
                   >
                     <p className="leading-relaxed">{m.content}</p>
@@ -216,11 +216,11 @@ export function AiChat() {
                     {m.meta?.cards?.length > 0 && (
                       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {m.meta.cards.map((card, i) => (
-                          <div key={i} className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                          <div key={i} className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2">
+                            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
                               {card.label}
                             </p>
-                            <p className="mt-0.5 text-sm font-bold text-slate-900">{card.value}</p>
+                            <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-100">{card.value}</p>
                           </div>
                         ))}
                       </div>
@@ -228,9 +228,9 @@ export function AiChat() {
 
                     {/* Structured Table */}
                     {m.meta?.table?.rows?.length > 0 && (
-                      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                        <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-                          <thead className="bg-slate-50 font-semibold text-slate-500">
+                      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                        <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
+                          <thead className="bg-slate-50 dark:bg-slate-800/50 font-semibold text-slate-500 dark:text-slate-400">
                             <tr>
                               {m.meta.table.columns.map((col, idx) => (
                                 <th key={idx} className="px-3 py-2">
@@ -239,11 +239,11 @@ export function AiChat() {
                               ))}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                             {m.meta.table.rows.map((row, rIdx) => (
                               <tr key={rIdx}>
                                 {row.map((cell, cIdx) => (
-                                  <td key={cIdx} className="px-3 py-1.5 text-slate-700">
+                                  <td key={cIdx} className="px-3 py-1.5 text-slate-700 dark:text-slate-300">
                                     {cell}
                                   </td>
                                 ))}
@@ -256,12 +256,12 @@ export function AiChat() {
 
                     {/* Safe Write-Action Confirmation Card */}
                     {m.meta?.actionConfirmation && (
-                      <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                      <div className="mt-3 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/15 p-3 text-xs text-amber-900 dark:text-amber-200">
                         <div className="flex items-center gap-1.5 font-semibold">
-                          <ShieldAlert className="h-4 w-4 text-amber-600" />
+                          <ShieldAlert className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                           {m.meta.actionConfirmation.title}
                         </div>
-                        <p className="mt-1 text-amber-800">{m.meta.actionConfirmation.description}</p>
+                        <p className="mt-1 text-amber-800 dark:text-amber-300">{m.meta.actionConfirmation.description}</p>
                         {m.meta.actionConfirmation.suggestedRoute && (
                           <Link
                             to={m.meta.actionConfirmation.suggestedRoute}
@@ -275,11 +275,11 @@ export function AiChat() {
 
                     {/* Expandable "How this was calculated" */}
                     {m.meta?.reasoning && (
-                      <div className="mt-2.5 border-t border-slate-200/70 pt-2">
+                      <div className="mt-2.5 border-t border-slate-200/70 dark:border-slate-800 pt-2">
                         <button
                           type="button"
                           onClick={() => toggleReasoning(m.id)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-700"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
                         >
                           How it was calculated
                           {expandedReasoning[m.id] ? (
@@ -289,7 +289,7 @@ export function AiChat() {
                           )}
                         </button>
                         {expandedReasoning[m.id] && (
-                          <p className="mt-1 text-[11px] text-slate-500">{m.meta.reasoning}</p>
+                          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{m.meta.reasoning}</p>
                         )}
                       </div>
                     )}
@@ -300,7 +300,7 @@ export function AiChat() {
 
             {sendMutation.isPending && (
               <div className="flex justify-start">
-                <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500">
+                <div className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
                   <Spinner size="sm" />
                   Analyzing your workspace data...
                 </div>
@@ -315,10 +315,10 @@ export function AiChat() {
               e.preventDefault();
               handleSend();
             }}
-            className="border-t border-slate-200 bg-white p-3"
+            className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3"
           >
             {quotaExceeded && (
-              <p className="mb-2 rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
+              <p className="mb-2 rounded-lg bg-amber-50 dark:bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-300">
                 Monthly limit reached ({usage.used}/{usage.limit} queries). Upgrade your plan to continue using AI Assistant.
               </p>
             )}

@@ -153,10 +153,10 @@ export function OrganizationSetup() {
     <div className="mx-auto max-w-3xl">
       <form onSubmit={handleSubmit(onSubmit)} className="card overflow-hidden shadow-md">
         <div className="border-t-4 border-indigo-600 px-6 pt-7 pb-5 text-center sm:px-8">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             Set up your organization profile
           </h1>
-          <p className="mt-1.5 text-sm text-slate-500">
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
             Customize your company identity, tax details, regional defaults, and accounting preferences.
           </p>
         </div>
@@ -164,9 +164,9 @@ export function OrganizationSetup() {
         <div className="space-y-8 px-6 pb-8 sm:px-8">
           {/* Section 1: Organizational Details */}
           <section>
-            <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
-              <Building2 className="h-4 w-4 text-indigo-600" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <div className="mb-4 flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <Building2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Organizational Details
               </h2>
             </div>
@@ -241,9 +241,9 @@ export function OrganizationSetup() {
 
           {/* Section 2: Location & Address */}
           <section>
-            <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
-              <MapPin className="h-4 w-4 text-indigo-600" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <div className="mb-4 flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <MapPin className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Location &amp; Address
               </h2>
             </div>
@@ -291,13 +291,13 @@ export function OrganizationSetup() {
               <button
                 type="button"
                 onClick={() => setShowAddress(true)}
-                className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-500"
+                className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
               >
                 <Plus className="h-4 w-4" />
                 Add Organization Address
               </button>
             ) : (
-              <div className="mt-4 grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <FormField
                     label="Street Address"
@@ -336,9 +336,9 @@ export function OrganizationSetup() {
 
           {/* Section 3: Regional & Accounting Settings */}
           <section>
-            <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
-              <Globe className="h-4 w-4 text-indigo-600" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <div className="mb-4 flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <Globe className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Regional &amp; Inventory Settings
               </h2>
             </div>
@@ -424,11 +424,11 @@ export function OrganizationSetup() {
             </div>
           </section>
 
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 text-xs text-slate-600">
+          <div className="rounded-xl border border-indigo-100 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-500/15 p-4 text-xs text-slate-600 dark:text-slate-400">
             <div className="flex items-start gap-2.5">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
               <div className="space-y-1">
-                <p className="font-semibold text-slate-800">Good to know</p>
+                <p className="font-semibold text-slate-800 dark:text-slate-200">Good to know</p>
                 <p>
                   You can update these organization preferences anytime from Profile &amp; Settings. Currency and fiscal year apply across invoices, orders, and analytics.
                 </p>
@@ -436,7 +436,7 @@ export function OrganizationSetup() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800 pt-5">
             <button
               type="button"
               onClick={() => navigate('/onboarding/verify-email')}

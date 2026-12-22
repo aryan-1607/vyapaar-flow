@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { OnboardingRoute, ProtectedRoute, PublicOnlyRoute, RoleRoute } from './auth/guards';
+import { useAuth } from './auth/AuthContext';
+import { getOnboardingRedirect, OnboardingRoute, ProtectedRoute, PublicOnlyRoute, RoleRoute } from './auth/guards';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Spinner } from './components/Spinner';
 import { AuthLayout } from './layouts/AuthLayout';
@@ -16,6 +17,7 @@ import { ResetPassword } from './pages/auth/ResetPassword';
 import { AcceptInvite } from './pages/auth/AcceptInvite';
 
 // F20: Route-level lazy loading keeps initial production chunk well under 500 KB
+const Landing = lazy(() => import('./pages/landing/Landing').then((m) => ({ default: m.Landing })));
 const VerifyEmail = lazy(() => import('./pages/onboarding/VerifyEmail').then((m) => ({ default: m.VerifyEmail })));
 const OrganizationSetup = lazy(() => import('./pages/onboarding/OrganizationSetup').then((m) => ({ default: m.OrganizationSetup })));
 const InventoryType = lazy(() => import('./pages/onboarding/InventoryType').then((m) => ({ default: m.InventoryType })));
@@ -39,12 +41,48 @@ const Team = lazy(() => import('./pages/team/Team').then((m) => ({ default: m.Te
 const Forbidden = lazy(() => import('./pages/system/Forbidden').then((m) => ({ default: m.Forbidden })));
 const NotFound = lazy(() => import('./pages/system/NotFound').then((m) => ({ default: m.NotFound })));
 
+function HomeRoute() {
+  const { user, isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div
+        className="flex min-h-screen items-center justify-center bg-[#050E1C] px-4"
+        role="status"
+        aria-live="polite"
+        aria-label="Checking session"
+      >
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-1 w-32 overflow-hidden rounded-full bg-[#FBF3E4]/15">
+            <div className="animate-loading-bar h-full w-2/5 rounded-full bg-[#FF6F61]" />
+          </div>
+          <span className="sr-only">Loading VyaparFlow</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to={getOnboardingRedirect(user) || '/dashboard'} replace />;
+  }
+
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#050E1C]" aria-busy="true" aria-label="Loading VyaparFlow" />
+      }
+    >
+      <Landing />
+    </Suspense>
+  );
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
       <Suspense fallback={<Spinner fullScreen />}>
         <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={<HomeRoute />} />
 
           {/* Public auth routes */}
           <Route element={<PublicOnlyRoute />}>
@@ -109,6 +147,7 @@ export default function App() {
               </Route>
 
               <Route path="/profile" element={<Profile />} />
+              <Route path="/settings" element={<Profile />} />
               <Route path="/403" element={<Forbidden />} />
             </Route>
           </Route>

@@ -3,13 +3,19 @@ import axios from 'axios';
 // F8: Access token kept strictly in memory (reduces XSS exposure vs localStorage).
 // Refresh token lives in an httpOnly cookie managed by the backend.
 let accessToken = null;
+let sessionVersion = 0;
 
 export const getToken = () => accessToken;
+export const getSessionVersion = () => sessionVersion;
+
 export const setToken = (token) => {
   accessToken = token || null;
+  sessionVersion += 1;
 };
+
 export const clearToken = () => {
   accessToken = null;
+  sessionVersion += 1;
 };
 
 let unauthorizedHandler = null;
@@ -33,18 +39,24 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// Single-flight silent refresh promise so concurrent 401s share one rotation call
+// Single-flight silent refresh promise so concurrent 401s and React StrictMode
+// double-mounts share ONE rotation request and never revoke each other's cookie.
 let refreshPromise = null;
 
-async function silentRefresh() {
+export async function silentRefresh() {
   if (!refreshPromise) {
+    const startVersion = sessionVersion;
     refreshPromise = apiClient
       .post('/auth/refresh', null, { _skipAuthRefresh: true })
       .then((res) => {
         const nextToken = res.data?.data?.token;
         if (!nextToken) throw new Error('No token returned');
-        setToken(nextToken);
-        return nextToken;
+        // Do not overwrite a newer session established while refresh was in flight
+        if (sessionVersion === startVersion) {
+          setToken(nextToken);
+          return nextToken;
+        }
+        return getToken() || nextToken;
       })
       .finally(() => {
         refreshPromise = null;
@@ -83,6 +95,17 @@ apiClient.interceptors.response.use(
     // F2: ONLY treat explicit UNAUTHORIZED (invalid/expired token) as session expiry.
     // Never log out on WRONG_CURRENT_PASSWORD or INVALID_CREDENTIALS.
     if (status === 401 && code === 'UNAUTHORIZED' && !isAuthPublic && !config._skipAuthRefresh) {
+      const failedToken = config.headers?.Authorization?.replace(/^Bearer\s+/i, '') || null;
+      const currentToken = getToken();
+
+      // If another request already established a newer token, retry with it immediately
+      if (currentToken && failedToken && currentToken !== failedToken && !config._retried) {
+        config._retried = true;
+        config.headers = config.headers || {};
+        config.headers.Authorization = `Bearer ${currentToken}`;
+        return apiClient(config);
+      }
+
       if (!config._retried) {
         config._retried = true;
         try {
@@ -91,10 +114,13 @@ apiClient.interceptors.response.use(
           config.headers.Authorization = `Bearer ${newToken}`;
           return apiClient(config);
         } catch {
-          clearToken();
-          if (unauthorizedHandler) unauthorizedHandler({ expired: true });
+          // Only expire if no newer session has been established in the meantime
+          if (!getToken() || getToken() === failedToken) {
+            clearToken();
+            if (unauthorizedHandler) unauthorizedHandler({ expired: true });
+          }
         }
-      } else {
+      } else if (!getToken() || getToken() === failedToken) {
         clearToken();
         if (unauthorizedHandler) unauthorizedHandler({ expired: true });
       }

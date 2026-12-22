@@ -13,6 +13,8 @@ const env = {
   port: Number(process.env.PORT || 4000),
   nodeEnv,
   enableDevOAuth,
+  // Test-only demo companies flag (TEST=true seeds/exposes 3 demo companies; always disabled in production)
+  testMode: process.env.TEST === 'true' && nodeEnv !== 'production',
   requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION === 'true',
   trustProxy: process.env.TRUST_PROXY === 'true' ? 1 : process.env.TRUST_PROXY || false,
   databaseUrl: process.env.DATABASE_URL,

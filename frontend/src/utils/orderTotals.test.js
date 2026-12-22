@@ -27,4 +27,24 @@ describe('calculateOrderTotals', () => {
     expect(res.subtotal).toBe(0.3);
     expect(res.total).toBe(0.3);
   });
+
+  it('handles zero items, zero price, zero qty, and discount on zero subtotal', () => {
+    expect(calculateOrderTotals([], 0)).toEqual({
+      subtotal: 0,
+      tax: 0,
+      discount: 0,
+      total: 0,
+      discountTooHigh: false,
+    });
+    expect(calculateOrderTotals([], 10).discountTooHigh).toBe(true);
+    expect(calculateOrderTotals([{ unitPrice: 0, taxPct: 18, qty: 5 }], 0)).toEqual({
+      subtotal: 0,
+      tax: 0,
+      discount: 0,
+      total: 0,
+      discountTooHigh: false,
+    });
+    expect(calculateOrderTotals([{ unitPrice: 100, taxPct: 18, qty: 0 }], 0).total).toBe(0);
+    expect(calculateOrderTotals([{ unitPrice: 100, taxPct: 0, qty: 1 }], -5).discount).toBe(0);
+  });
 });

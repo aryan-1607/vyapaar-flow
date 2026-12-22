@@ -164,7 +164,7 @@ export function VerifyEmail() {
   return (
     <div className="mx-auto max-w-xl">
       <div className="card overflow-hidden shadow-md">
-        <div className="border-b border-slate-100 bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-5 text-white">
+        <div className="border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-5 text-white">
           <div className="flex items-center gap-4">
             {user?.avatarUrl ? (
               <img
@@ -173,7 +173,7 @@ export function VerifyEmail() {
                 className="h-12 w-12 rounded-full border-2 border-white/40 object-cover"
               />
             ) : (
-              <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/30 bg-white/15 text-base font-bold">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/30 bg-white/15 dark:bg-slate-900 text-base font-bold">
                 {(user?.name || 'U').charAt(0).toUpperCase()}
               </div>
             )}
@@ -187,14 +187,14 @@ export function VerifyEmail() {
 
         <div className="p-6 sm:p-8">
           {user?.pendingEmail && (
-            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
+            <div className="mb-4 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/15 px-3.5 py-2.5 text-sm text-amber-800 dark:text-amber-300">
               Pending email change: verify <span className="font-semibold">{user.pendingEmail}</span> to switch from{' '}
               <span className="font-medium">{user.email}</span>.
             </div>
           )}
 
           {serverError && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+            <div className="mb-4 rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300">
               <p>{serverError}</p>
             </div>
           )}
@@ -202,19 +202,19 @@ export function VerifyEmail() {
           {editingEmail ? (
             <form onSubmit={handleSendEmailSubmit} className="space-y-5">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
                   <Mail className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900">Change verification email</h2>
-                  <p className="mt-0.5 text-sm text-slate-500">
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Change verification email</h2>
+                  <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
                     Enter the email address where you want to receive the 8-digit verification code.
                   </p>
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">Email address</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Email address</label>
                 <input
                   type="email"
                   value={emailInput}
@@ -253,14 +253,14 @@ export function VerifyEmail() {
             <div className="space-y-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
                     <ShieldCheck className="h-5 w-5" />
                   </div>
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900">Verify your email address</h2>
-                    <p className="mt-0.5 text-sm text-slate-500">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Verify your email address</h2>
+                    <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
                       Click the button below to send an 8-digit verification code to{' '}
-                      <span className="font-semibold text-slate-800">{otpTargetEmail}</span>.
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">{otpTargetEmail}</span>.
                     </p>
                   </div>
                 </div>
@@ -271,7 +271,7 @@ export function VerifyEmail() {
                     setEditingEmail(true);
                     setServerError('');
                   }}
-                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-500"
+                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
                   <Edit2 className="h-3.5 w-3.5" />
                   Edit
@@ -307,14 +307,14 @@ export function VerifyEmail() {
             <form onSubmit={handleVerifySubmit} className="space-y-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
                     <ShieldCheck className="h-5 w-5" />
                   </div>
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900">Enter your 8-digit code</h2>
-                    <p className="mt-0.5 text-sm text-slate-500">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Enter your 8-digit code</h2>
+                    <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
                       A verification code was sent to{' '}
-                      <span className="font-semibold text-slate-800">{otpTargetEmail}</span>. Check your inbox (or spam folder).
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">{otpTargetEmail}</span>. Check your inbox (or spam folder).
                     </p>
                   </div>
                 </div>
@@ -325,7 +325,7 @@ export function VerifyEmail() {
                     setEditingEmail(true);
                     setServerError('');
                   }}
-                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-500"
+                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
                   <Edit2 className="h-3.5 w-3.5" />
                   Edit
@@ -334,13 +334,13 @@ export function VerifyEmail() {
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="block text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <label className="block text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     8-Digit Email OTP
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowOtp((v) => !v)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-700"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
                   >
                     {showOtp ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     {showOtp ? 'Hide' : 'Show'}
@@ -361,22 +361,22 @@ export function VerifyEmail() {
                       onChange={(e) => handleDigitChange(idx, e.target.value)}
                       onKeyDown={(e) => handleDigitKeyDown(idx, e)}
                       aria-label={`OTP digit ${idx + 1}`}
-                      className="h-12 w-full rounded-lg border border-slate-300 bg-white text-center text-lg font-bold text-slate-900 shadow-2xs transition focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      className="h-12 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center text-lg font-bold text-slate-900 dark:text-slate-100 shadow-2xs transition focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                     />
                   ))}
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-slate-500">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                 <span>Didn&apos;t receive the email?</span>
                 {resendSeconds > 0 ? (
-                  <span className="font-medium text-slate-600">Resend OTP in {resendSeconds}s</span>
+                  <span className="font-medium text-slate-600 dark:text-slate-400">Resend OTP in {resendSeconds}s</span>
                 ) : (
                   <button
                     type="button"
                     disabled={sendOtpMutation.isPending}
                     onClick={() => sendOtpMutation.mutate(otpTargetEmail)}
-                    className="font-semibold text-indigo-600 hover:text-indigo-500"
+                    className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                   >
                     {sendOtpMutation.isPending ? 'Sending...' : 'Resend OTP'}
                   </button>

@@ -54,7 +54,7 @@ export function ProductDetail() {
 
   if (error) {
     return (
-      <div className="card border-red-200 bg-red-50 p-6 text-sm text-red-700">
+      <div className="card border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 p-6 text-sm text-red-700 dark:text-red-300">
         {getErrorMessage(error)}
       </div>
     );
@@ -75,7 +75,11 @@ export function ProductDetail() {
       key: 'quantity',
       header: 'Qty',
       render: (r) => (
-        <span className={`font-semibold ${r.quantity > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+        <span
+          className={`font-semibold ${
+            r.quantity > 0 ? 'text-emerald-600 dark:text-emerald-400' : r.quantity < 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
           {r.quantity > 0 ? `+${r.quantity}` : r.quantity}
         </span>
       ),
@@ -117,34 +121,34 @@ export function ProductDetail() {
 
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="card p-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Stock</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Stock</p>
           <div className="mt-2 flex items-baseline justify-between gap-2">
-            <p className="text-3xl font-bold text-slate-900">
+            <p className="text-3xl font-bold text-slate-900 dark:text-slate-100">
               {product.on_hand}{' '}
-              <span className="text-base font-medium text-slate-500">{product.unit}</span>
+              <span className="text-base font-medium text-slate-500 dark:text-slate-400">{product.unit}</span>
             </p>
             <StatusBadge value={getStockStatus(product.on_hand, product.reorder_level)} />
           </div>
-          <p className="mt-2 text-xs text-slate-500">Reorder at {product.reorder_level}</p>
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Reorder at {product.reorder_level}</p>
         </div>
 
         <div className="card p-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Pricing</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Pricing</p>
           <dl className="mt-2 space-y-1.5 text-sm">
             <div className="flex justify-between">
-              <dt className="text-slate-500">Cost</dt>
-              <dd className="font-medium text-slate-900">{formatMoney(product.cost_price)}</dd>
+              <dt className="text-slate-500 dark:text-slate-400">Cost</dt>
+              <dd className="font-medium text-slate-900 dark:text-slate-100">{formatMoney(product.cost_price)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-500">Selling</dt>
-              <dd className="font-semibold text-slate-900">{formatMoney(product.sell_price)}</dd>
+              <dt className="text-slate-500 dark:text-slate-400">Selling</dt>
+              <dd className="font-semibold text-slate-900 dark:text-slate-100">{formatMoney(product.sell_price)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-500">Tax %</dt>
-              <dd className="font-medium text-slate-900">{toNumber(product.tax_pct)}%</dd>
+              <dt className="text-slate-500 dark:text-slate-400">Tax %</dt>
+              <dd className="font-medium text-slate-900 dark:text-slate-100">{toNumber(product.tax_pct)}%</dd>
             </div>
             <div className="flex justify-between pt-1">
-              <dt className="text-slate-500">Status</dt>
+              <dt className="text-slate-500 dark:text-slate-400">Status</dt>
               <dd>
                 <StatusBadge value={product.status} />
               </dd>
@@ -153,16 +157,16 @@ export function ProductDetail() {
         </div>
 
         <div className="card p-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Description</p>
-          <p className="mt-2 whitespace-pre-line text-sm text-slate-700">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Description</p>
+          <p className="mt-2 whitespace-pre-line text-sm text-slate-700 dark:text-slate-300">
             {product.description || 'No description provided'}
           </p>
         </div>
       </div>
 
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-slate-900">Recent stock movements</h2>
-        <Link to="/inventory/movements" className="text-xs font-medium text-indigo-600 hover:text-indigo-500">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Recent stock movements</h2>
+        <Link to="/inventory/movements" className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
           Full ledger →
         </Link>
       </div>

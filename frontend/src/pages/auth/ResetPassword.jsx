@@ -28,8 +28,8 @@ export function ResetPassword() {
   if (!token) {
     return (
       <div className="text-center">
-        <h2 className="text-lg font-semibold text-slate-900">Invalid reset link</h2>
-        <p className="mt-2 text-sm text-slate-500">
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Invalid reset link</h2>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
           The password reset link is missing a token. Please request a new reset email.
         </p>
         <Link to="/forgot-password" className="btn-primary mt-5 w-full">
@@ -42,11 +42,11 @@ export function ResetPassword() {
   if (done) {
     return (
       <div className="text-center">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
           <CheckCircle2 className="h-6 w-6" />
         </div>
-        <h2 className="text-lg font-semibold text-slate-900">Password updated</h2>
-        <p className="mt-2 text-sm text-slate-500">
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Password updated</h2>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
           Your password has been changed and all previous sessions have been signed out.
         </p>
         <Link to="/login" className="btn-primary mt-6 w-full">
@@ -69,15 +69,15 @@ export function ResetPassword() {
   return (
     <div>
       <div className="mb-4 flex items-center gap-2">
-        <KeyRound className="h-5 w-5 text-indigo-600" />
-        <h2 className="text-lg font-semibold text-slate-900">Set a new password</h2>
+        <KeyRound className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Set a new password</h2>
       </div>
-      <p className="mb-5 text-sm text-slate-500">
+      <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">
         Choose a strong password (at least 8 characters).
       </p>
 
       {serverError && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300">
           {serverError}
         </div>
       )}

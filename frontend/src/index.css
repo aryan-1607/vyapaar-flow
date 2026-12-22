@@ -1,26 +1,74 @@
 @import "tailwindcss";
 
+:root {
+  --vf-ink: #050E1C;
+  --vf-concrete: #FBF3E4;
+  --vf-ivory: #FFFBF3;
+  --vf-indigo: #B8382B;
+  --vf-coral: #FF6F61;
+  --vf-carton: #C68B59;
+  --vf-amber: #F5A524;
+  --vf-green: #1F9D6B;
+}
+
+/* Screen only, so printed invoices stay light */
+@custom-variant dark {
+  @media screen {
+    &:where(.dark, .dark *) {
+      @slot;
+    }
+  }
+}
+
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  @media screen {
+    html.dark {
+      color-scheme: dark;
+    }
+  }
+
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  }
+}
+
+@layer utilities {
+  .vf-landing {
+    background-color: transparent;
+    color: var(--vf-ink);
+  }
+
+  html.dark .vf-landing {
+    background-color: transparent;
+    color: #FBF3E4;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-xs transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white shadow-xs transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-red-600 dark:hover:bg-red-500;
   }
 
   .input {
-    @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500;
+    @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500;
   }
 
   .input-error {
@@ -28,7 +76,7 @@
   }
 
   .card {
-    @apply rounded-xl border border-slate-200 bg-white shadow-xs;
+    @apply rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900;
   }
 }
 
@@ -43,4 +91,133 @@
 
 .animate-loading-bar {
   animation: loading-bar 1.4s ease-in-out infinite;
+}
+
+@theme {
+  /* existing indigo classes become coral */
+  --color-indigo-50:  #fff1ee;
+  --color-indigo-100: #ffe0da;
+  --color-indigo-200: #ffc3ba;
+  --color-indigo-300: #ffa196;
+  --color-indigo-400: #ff8a7d;
+  --color-indigo-500: #d9483a;
+  --color-indigo-600: #b8382b;
+  --color-indigo-700: #972c22;
+  /* darker midnight navy surfaces */
+  --color-slate-800: #0f213d;
+  --color-slate-900: #071326;
+  --color-slate-950: #040b16;
+  /* typography */
+  --font-sans: "Lato", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+}
+
+@layer base {
+  h1, h2 {
+    font-family: var(--font-display);
+    font-variant-numeric: lining-nums;
+  }
+  table { font-variant-numeric: tabular-nums lining-nums; }
+}
+
+@media screen {
+  html { background: #fbf3e4; }
+  html.dark { background: #040b16; }
+  body, html.dark body { background: transparent; }
+
+  body::before, body::after {
+    content: ""; position: fixed; inset: 0;
+    z-index: -1; pointer-events: none;
+  }
+  /* glows */
+  body::before {
+    background:
+      radial-gradient(60vmax 45vmax at 100% 0%, rgb(255 111 97 / .30), transparent 70%),
+      radial-gradient(55vmax 50vmax at 0% 100%, rgb(5 14 28 / .22), transparent 70%),
+      radial-gradient(40vmax 30vmax at 55% 60%, rgb(255 179 148 / .20), transparent 70%);
+  }
+  /* isometric crate lattice, fading downwards */
+  body::after {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97'%3E%3Cpath d='M28 0 56 16V48L28 65 0 48V16ZM0 16 28 32 56 16M28 32V65M0 97 28 81 56 97M28 65V81' fill='none' stroke='%23050E1C' stroke-opacity='.07'/%3E%3C/svg%3E");
+    mask-image: linear-gradient(to bottom, #000, transparent 85%);
+  }
+  .dark body::before {
+    background:
+      radial-gradient(70vmax 35vmax at 50% 110%, rgb(255 111 97 / .22), transparent 70%),
+      radial-gradient(55vmax 45vmax at 90% 0%, rgb(22 54 102 / .34), transparent 70%);
+  }
+  .dark body::after { filter: invert(1); opacity: .45; }
+
+  html:not(.dark) .card { background: rgb(255 251 243 / .92); border-color: #eadcc3; }
+  html:not(.dark) .input { background: #fffbf3; }
+}
+
+/* Full-page & component spotlight torch effects (landing page only) */
+.spot-global {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(
+    560px circle at var(--gx, 62vw) var(--gy, 34vh),
+    rgb(255 111 97 / .20),
+    rgb(255 111 97 / .06) 38%,
+    transparent 70%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.spot { position: relative; isolation: isolate; }
+.spot::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(460px circle at var(--x, 70%) var(--y, 30%),
+    rgb(255 111 97 / .24), transparent 70%);
+}
+
+.spot-card { position: relative; isolation: isolate; }
+.spot-card::before {
+  content: ""; position: absolute; inset: -1px; pointer-events: none; border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(320px circle at var(--x, 50%) var(--y, 50%),
+    rgb(255 111 97 / .85), rgb(255 111 97 / .22) 45%, transparent 72%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: var(--spot-opacity, 0);
+  transition: opacity 0.22s ease;
+}
+.spot-card::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(360px circle at var(--x, 50%) var(--y, 50%),
+    rgb(255 111 97 / .12), transparent 68%);
+  opacity: var(--spot-opacity, 0);
+  transition: opacity 0.22s ease;
+}
+.spot-card:hover { --spot-opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .spot-global {
+    background: radial-gradient(560px circle at 65vw 32vh, rgb(255 111 97 / .16), transparent 70%);
+  }
+  .spot::after {
+    background: radial-gradient(460px circle at 70% 30%, rgb(255 111 97 / .16), transparent 70%);
+  }
+  .spot-card::before,
+  .spot-card::after {
+    opacity: 0.45;
+  }
+}
+
+/* Shimmer text (for page titles, landing headline, and key dashboard figure) */
+.shimmer {
+  font-weight: 800;
+  background: linear-gradient(100deg, var(--ink) 40%, #ff6f61 50%, var(--ink) 60%) 100% 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 4s linear infinite;
+}
+:root { --ink:#050e1c; }
+.dark { --ink:#fbf3e4; }
+@keyframes shimmer { to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce), print {
+  .shimmer { animation: none; background: none; color: var(--ink); }
 }

@@ -52,5 +52,10 @@ app.use('/api/v1/ai', require('./modules/ai/routes'));
 
 app.use(notFound);
 app.use(errorHandler);
-
+app.get("/api/health", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Server is healthy"
+    });
+});
 module.exports = app;

@@ -95,6 +95,7 @@ exports.updateProfile = Joi.object({
   bio: Joi.string().trim().allow('', null).max(500),
   avatarUrl: safeAvatarUrl,
   companyName: Joi.string().trim().min(2).max(100),
+  theme: Joi.string().valid('light', 'dark'),
 }).min(1);
 
 exports.changePassword = Joi.object({

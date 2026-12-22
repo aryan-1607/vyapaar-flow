@@ -48,8 +48,8 @@ export function AcceptInvite() {
   if (!token || error) {
     return (
       <div className="text-center">
-        <h2 className="text-lg font-semibold text-slate-900">Invitation unavailable</h2>
-        <p className="mt-2 text-sm text-slate-500">
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Invitation unavailable</h2>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
           {error ? getErrorMessage(error) : 'This invitation link is missing a token.'}
         </p>
         <Link to="/login" className="btn-primary mt-5 w-full">
@@ -86,17 +86,17 @@ export function AcceptInvite() {
   return (
     <div>
       <div className="mb-4 flex items-center gap-2">
-        <UserPlus className="h-5 w-5 text-indigo-600" />
-        <h2 className="text-lg font-semibold text-slate-900">Join {invite.tenantName}</h2>
+        <UserPlus className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Join {invite.tenantName}</h2>
       </div>
-      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3.5 py-2.5 text-sm text-slate-600">
+      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 px-3.5 py-2.5 text-sm text-slate-600 dark:text-slate-400">
         <span>Invited as</span>
         <StatusBadge value={invite.role} />
-        <span className="text-xs text-slate-500">({invite.email})</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400">({invite.email})</span>
       </div>
 
       {serverError && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300">
           {serverError}
         </div>
       )}

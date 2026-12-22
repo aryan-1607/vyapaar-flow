@@ -161,12 +161,12 @@ export function CustomerFormModal({ open, onClose, customer = null, onSuccess })
         />
 
         <div>
-          <label className="mb-2 flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
+          <label className="mb-2 flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
             <input
               type="checkbox"
               checked={sameAsBilling}
               onChange={(e) => setSameAsBilling(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-500"
             />
             Shipping = Billing address
           </label>
@@ -195,7 +195,7 @@ export function CustomerFormModal({ open, onClose, customer = null, onSuccess })
           })}
         />
 
-        <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
+        <div className="flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800 pt-4">
           <button
             type="button"
             className="btn-secondary"

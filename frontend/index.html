@@ -3,7 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VyaparFlow — Orders & Inventory</title>
+    <title>VyaparFlow: order and inventory software</title>
+    <meta
+      name="description"
+      content="Orders, inventory, customers and invoices in one place, with demand forecasts that tell you what to reorder. Built for wholesale, retail and distribution businesses."
+    />
+    <meta property="og:title" content="VyaparFlow: order and inventory software" />
+    <meta
+      property="og:description"
+      content="Know your stock before your customer asks. Orders, inventory, customers and invoices in one place, with demand forecasts that tell you what to reorder."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-image.svg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="VyaparFlow: order and inventory software" />
+    <meta
+      name="twitter:description"
+      content="Orders, inventory, customers and invoices in one place, with demand forecasts that tell you what to reorder."
+    />
+    <meta name="twitter:image" content="/og-image.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400&family=Playfair+Display:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Apply the saved theme before first paint (dark mode is default)
+      try {
+        if (localStorage.getItem('vf_theme') !== 'light') document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

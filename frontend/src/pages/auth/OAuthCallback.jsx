@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../auth/AuthContext';
@@ -8,8 +8,13 @@ import { Spinner } from '../../components/Spinner';
 export function OAuthCallback() {
   const { loginWithToken } = useAuth();
   const navigate = useNavigate();
+  const handledRef = useRef(false);
 
   useEffect(() => {
+    // Guard against React StrictMode double-invoke after stripping #token from URL hash
+    if (handledRef.current) return;
+    handledRef.current = true;
+
     const hash = window.location.hash.replace(/^#/, '');
     const params = new URLSearchParams(hash);
     const token = params.get('token');

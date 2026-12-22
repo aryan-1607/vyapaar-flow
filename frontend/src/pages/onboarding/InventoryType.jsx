@@ -143,14 +143,14 @@ export function InventoryType() {
     <div className="mx-auto max-w-4xl">
       <div className="card p-6 shadow-md sm:p-8">
         <div className="mb-6">
-          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
             <Sparkles className="h-3.5 w-3.5" />
             Final Step
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             What will you be using VyaparFlow for?
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Pick your primary inventory workflow and optional tools — we will tailor your workspace to match.
           </p>
         </div>
@@ -167,8 +167,8 @@ export function InventoryType() {
                 onClick={() => setSelectedType(item.id)}
                 className={`group flex items-center justify-between gap-4 rounded-xl border p-4 text-left transition ${
                   selected
-                    ? 'border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-600/15'
-                    : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                    ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-500/15 ring-2 ring-indigo-600/15'
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50/60 dark:hover:bg-slate-800/50'
                 }`}
               >
                 <div className="flex items-start gap-3.5">
@@ -176,21 +176,21 @@ export function InventoryType() {
                     className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
                       selected
                         ? 'border-indigo-600 bg-indigo-600 text-white'
-                        : 'border-slate-300 bg-white'
+                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900'
                     }`}
                   >
                     {selected && <Check className="h-3 w-3" />}
                   </span>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-900">{item.title}</span>
+                      <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.title}</span>
                       {item.badge && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                        <span className="rounded-full bg-amber-100 dark:bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300">
                           {item.badge}
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-500">{item.description}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{item.description}</p>
                   </div>
                 </div>
 
@@ -198,7 +198,7 @@ export function InventoryType() {
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
                     selected
                       ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200/70'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-slate-200/70 dark:group-hover:bg-slate-700'
                   }`}
                 >
                   <Icon className="h-5 w-5" />
@@ -209,12 +209,12 @@ export function InventoryType() {
         </div>
 
         {/* Extra Customization Options */}
-        <div className="mt-8 space-y-6 rounded-xl border border-slate-200 bg-slate-50/70 p-5">
+        <div className="mt-8 space-y-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-5">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Additional features you want enabled
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">Select all that apply to your workflow.</p>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Select all that apply to your workflow.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {EXTRA_CAPABILITIES.map((cap) => {
                 const active = capabilities.includes(cap);
@@ -226,7 +226,7 @@ export function InventoryType() {
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                       active
                         ? 'border-indigo-600 bg-indigo-600 text-white'
-                        : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'
+                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-400'
                     }`}
                   >
                     {active && <Check className="h-3 w-3" />}
@@ -239,7 +239,7 @@ export function InventoryType() {
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">Expected catalog size</h3>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Expected catalog size</h3>
               <div className="mt-2.5 grid grid-cols-2 gap-2">
                 {SKU_SCALES.map((scale) => {
                   const active = skuScale === scale;
@@ -250,8 +250,8 @@ export function InventoryType() {
                       onClick={() => setSkuScale(scale)}
                       className={`rounded-lg border px-3 py-2 text-left text-xs font-medium transition ${
                         active
-                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                          ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                       }`}
                     >
                       {scale}
@@ -262,7 +262,7 @@ export function InventoryType() {
             </div>
 
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">Sales channels</h3>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Sales channels</h3>
               <div className="mt-2.5 grid grid-cols-2 gap-2">
                 {SALES_CHANNELS.map((ch) => {
                   const active = salesChannels.includes(ch);
@@ -273,13 +273,13 @@ export function InventoryType() {
                       onClick={() => toggleItem(salesChannels, setSalesChannels, ch)}
                       className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-left text-xs font-medium transition ${
                         active
-                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                          ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                       }`}
                     >
                       <span
                         className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
-                          active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300'
+                          active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 dark:border-slate-700'
                         }`}
                       >
                         {active && <Check className="h-2.5 w-2.5" />}
@@ -294,7 +294,7 @@ export function InventoryType() {
         </div>
 
         {/* Footer Actions */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800 pt-5">
           <button
             type="button"
             onClick={() => navigate('/onboarding/organization')}
@@ -310,7 +310,7 @@ export function InventoryType() {
               type="button"
               disabled={mutation.isPending}
               onClick={() => mutation.mutate({ skip: true })}
-              className="text-sm font-medium text-slate-500 underline-offset-4 hover:text-slate-700 hover:underline"
+              className="text-sm font-medium text-slate-500 dark:text-slate-400 underline-offset-4 hover:text-slate-700 dark:hover:text-slate-300 hover:underline"
             >
               Skip for Now
             </button>

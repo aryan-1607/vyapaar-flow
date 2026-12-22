@@ -28,7 +28,12 @@ const listSchema = Joi.object({
   customerId: Joi.string().guid().lowercase(),
   search: Joi.string().trim().allow(''),
   from: Joi.date().iso(),
-  to: Joi.date().iso(),
+  to: Joi.date().iso().when('from', {
+    is: Joi.exist(),
+    then: Joi.date().iso().min(Joi.ref('from')).messages({
+      'date.min': '"from" date cannot be after "to" date',
+    }),
+  }),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(100).default(20),
 });

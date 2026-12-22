@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, History, SlidersHorizontal } from 'lucide-react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { AlertTriangle, History, Search, SlidersHorizontal } from 'lucide-react';
 import { inventoryApi, productsApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
 import { can } from '../../utils/permissions';
 import { formatMoney, getStockStatus } from '../../utils/format';
+import { useDebounce } from '../../hooks/useDebounce';
 import { PageHeader } from '../../components/PageHeader';
 import { DataTable } from '../../components/DataTable';
 import { Pagination } from '../../components/Pagination';
@@ -17,7 +18,9 @@ export function Inventory() {
   const canAdjust = can(user?.role, 'stock:adjust');
   const currency = user?.organization?.currency || 'INR';
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const debouncedSearch = useDebounce(search, 300);
 
   useEffect(() => {
     document.title = 'Inventory — VyaparFlow';
@@ -30,8 +33,9 @@ export function Inventory() {
   });
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['products', { status: 'active', page, limit: 20, source: 'inventory' }],
-    queryFn: () => productsApi.list({ status: 'active', page, limit: 20 }),
+    queryKey: ['products', { status: 'active', search: debouncedSearch, page, limit: 20, source: 'inventory' }],
+    queryFn: () => productsApi.list({ status: 'active', search: debouncedSearch, page, limit: 20 }),
+    placeholderData: keepPreviousData,
   });
 
   const items = data?.items || [];
@@ -49,7 +53,7 @@ export function Inventory() {
       key: 'name',
       header: 'Product',
       render: (r) => (
-        <Link to={`/products/${r.id}`} className="font-semibold text-indigo-600 hover:text-indigo-500">
+        <Link to={`/products/${r.id}`} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
           {r.name}
         </Link>
       ),
@@ -59,7 +63,7 @@ export function Inventory() {
       key: 'on_hand',
       header: 'On hand',
       render: (r) => (
-        <span className="font-semibold text-slate-900">
+        <span className="font-semibold text-slate-900 dark:text-slate-100">
           {r.on_hand} {r.unit}
         </span>
       ),
@@ -112,24 +116,40 @@ export function Inventory() {
 
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <div className="card p-4">
-          <p className="text-xs font-medium text-slate-500">Total products</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{summary.totalProducts}</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total products</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{summary.totalProducts}</p>
         </div>
         <div className="card p-4">
-          <p className="text-xs font-medium text-slate-500">Total units</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{summary.totalUnits}</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total units</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{summary.totalUnits}</p>
         </div>
         <div className="card p-4">
-          <p className="text-xs font-medium text-slate-500">Stock value</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{formatMoney(summary.stockValue, currency)}</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Stock value</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{formatMoney(summary.stockValue, currency)}</p>
         </div>
         <div className="card p-4">
-          <p className="text-xs font-medium text-slate-500">Low stock</p>
-          <p className="mt-1 text-2xl font-bold text-amber-600">{summary.lowCount}</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Low stock</p>
+          <p className="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400">{summary.lowCount}</p>
         </div>
         <div className="card p-4">
-          <p className="text-xs font-medium text-slate-500">Out of stock</p>
-          <p className="mt-1 text-2xl font-bold text-red-600">{summary.outCount}</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Out of stock</p>
+          <p className="mt-1 text-2xl font-bold text-red-600 dark:text-red-400">{summary.outCount}</p>
+        </div>
+      </div>
+
+      <div className="card mb-4 p-3.5">
+        <div className="relative max-w-md">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search by product, SKU, on hand, reorder level, or status..."
+            className="input pl-9"
+          />
         </div>
       </div>
 
@@ -138,7 +158,7 @@ export function Inventory() {
         rows={items}
         loading={isLoading}
         error={error}
-        emptyMessage="No active products yet."
+        emptyMessage={debouncedSearch ? 'No matching products found.' : 'No active products yet.'}
       />
 
       {total > 20 && (

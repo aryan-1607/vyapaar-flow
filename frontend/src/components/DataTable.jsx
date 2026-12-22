@@ -17,8 +17,8 @@ export function DataTable({
   return (
     <div className="card overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-          <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-sm">
+          <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             <tr>
               {columns.map((col) => (
                 <th key={col.key} className={`whitespace-nowrap px-4 py-3 ${col.headerClassName || ''}`}>
@@ -27,27 +27,27 @@ export function DataTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200 bg-white">
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
             {loading ? (
               Array.from({ length: 5 }).map((_, idx) => (
                 <tr key={`skeleton-${idx}`}>
                   {columns.map((col) => (
                     <td key={col.key} className="px-4 py-3.5">
-                      <div className="h-4 w-full max-w-[140px] animate-pulse rounded bg-slate-200" />
+                      <div className="h-4 w-full max-w-[140px] animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
                     </td>
                   ))}
                 </tr>
               ))
             ) : error ? (
               <tr>
-                <td colSpan={colSpan} className="px-4 py-8 text-center text-sm text-red-600">
+                <td colSpan={colSpan} className="px-4 py-8 text-center text-sm text-red-600 dark:text-red-400">
                   {typeof error === 'string' ? error : getErrorMessage(error)}
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
                 <td colSpan={colSpan} className="px-4 py-10 text-center">
-                  <p className="text-sm text-slate-500">{emptyMessage}</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{emptyMessage}</p>
                   {emptyAction && <div className="mt-3">{emptyAction}</div>}
                 </td>
               </tr>
@@ -63,13 +63,13 @@ export function DataTable({
                         }
                       : undefined
                   }
-                  className={onRowClick ? 'cursor-pointer transition hover:bg-slate-50' : ''}
+                  className={onRowClick ? 'cursor-pointer transition hover:bg-slate-50 dark:hover:bg-slate-800/50' : ''}
                 >
                   {columns.map((col) => (
                     <td
                       key={col.key}
                       data-stop-row-click={col.isAction ? 'true' : undefined}
-                      className={`whitespace-nowrap px-4 py-3 text-slate-700 ${col.className || ''}`}
+                      className={`whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-300 ${col.className || ''}`}
                     >
                       {col.render ? col.render(row) : row[col.key] ?? '-'}
                     </td>

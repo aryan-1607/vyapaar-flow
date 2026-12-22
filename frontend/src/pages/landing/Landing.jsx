@@ -1,0 +1,563 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  Bot,
+  Boxes,
+  FileText,
+  Menu,
+  Package,
+  ShoppingCart,
+  TrendingUp,
+  Users,
+  X,
+} from 'lucide-react';
+import { Spotlight } from '../../components/Spotlight';
+import {
+  detect3DCapability,
+  formatINR,
+  GODOWN_RACKS,
+  HERO_PHASES,
+} from './godownData';
+import { GodownFallbackSvg } from './GodownFallbackSvg';
+import { OrderStory } from './OrderStory';
+import { AskDemo } from './AskDemo';
+import { RoleSwitcher } from './RoleSwitcher';
+
+const LazyGodownScene = lazy(() =>
+  import('./GodownScene').then((m) => ({ default: m.GodownScene }))
+);
+
+const FEATURES = [
+  {
+    icon: Package,
+    title: 'Inventory',
+    description: 'Track stock levels by SKU with every stock movement recorded and low-stock flags ready early.',
+  },
+  {
+    icon: ShoppingCart,
+    title: 'Orders',
+    description: 'Pick a customer and products with live subtotal, discount and tax totals as you build each order.',
+  },
+  {
+    icon: Users,
+    title: 'Customers',
+    description: 'Keep customer details and order history together in one searchable list.',
+  },
+  {
+    icon: FileText,
+    title: 'Invoices',
+    description: 'Print or save clean invoices as PDF, complete with tax rate breakup and amount in words.',
+  },
+  {
+    icon: TrendingUp,
+    title: 'Demand forecasts',
+    description: 'View 7, 14 or 30 day forecasts and suggested reorder quantities before shelves run dry.',
+  },
+  {
+    icon: Bot,
+    title: 'AI assistant',
+    description: 'Ask plain-language questions about stock, orders and customers. Strictly read-only.',
+  },
+];
+
+export function Landing() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [heroCapability] = useState(() => detect3DCapability());
+  const [mountHeroCanvas, setMountHeroCanvas] = useState(false);
+  const [heroPhaseIndex, setHeroPhaseIndex] = useState(0);
+  const [selectedRack, setSelectedRack] = useState(null);
+  const globalSpotRef = useRef(null);
+
+  useEffect(() => {
+    document.title = 'VyaparFlow: order and inventory software';
+  }, []);
+
+  // Global torch spotlight across the entire dark-navy landing page
+  useEffect(() => {
+    const el = globalSpotRef.current;
+    if (!el || typeof window === 'undefined') return undefined;
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return undefined;
+
+    const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    let rafId = null;
+    let targetX = window.innerWidth * 0.62;
+    let targetY = window.innerHeight * 0.34;
+    let currentX = targetX;
+    let currentY = targetY;
+
+    const handleMove = (e) => {
+      targetX = e.clientX;
+      targetY = e.clientY;
+    };
+
+    if (!isTouch) {
+      window.addEventListener('pointermove', handleMove, { passive: true });
+    }
+
+    const startTime = performance.now();
+    const tick = (now) => {
+      if (isTouch) {
+        const t = (now - startTime) * 0.0005;
+        targetX = window.innerWidth * (0.5 + Math.sin(t) * 0.32);
+        targetY = window.innerHeight * (0.45 + Math.cos(t * 0.72) * 0.25);
+      }
+      currentX += (targetX - currentX) * 0.14;
+      currentY += (targetY - currentY) * 0.14;
+      el.style.setProperty('--gx', `${currentX}px`);
+      el.style.setProperty('--gy', `${currentY}px`);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (!isTouch) window.removeEventListener('pointermove', handleMove);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!heroCapability.canRender3D) {
+      setHeroPhaseIndex(4);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const load = () => {
+      if (!cancelled) setMountHeroCanvas(true);
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(load, { timeout: 600 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(id);
+      };
+    }
+
+    const timer = window.setTimeout(load, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [heroCapability.canRender3D]);
+
+  const activePhase = HERO_PHASES[heroPhaseIndex] || HERO_PHASES[0];
+  const heroPostOrder = heroPhaseIndex >= 2;
+
+  return (
+    <div className="relative min-h-screen overflow-x-clip bg-[#050E1C] text-[#FBF3E4]">
+      {/* Global spotlight beam tracking the pointer across every navy section */}
+      <div ref={globalSpotRef} className="spot-global" aria-hidden="true" />
+
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[#B8382B] focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#FFFBF3]"
+      >
+        Skip to main content
+      </a>
+
+      {/* Header — always navy */}
+      <header className="sticky top-0 z-30 border-b border-[#FBF3E4]/10 bg-[#050E1C]/88 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+          <Link
+            to="/"
+            className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#B8382B] text-[#FFFBF3]">
+              <Boxes className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="font-display text-xl font-bold tracking-[-0.02em] text-[#FBF3E4]">
+              VyaparFlow
+            </span>
+          </Link>
+
+          <nav className="hidden items-center gap-7 text-sm font-bold text-[#FBF3E4]/80 md:flex" aria-label="Primary">
+            <a href="#how-it-works" className="hover:text-[#FBF3E4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6F61]">
+              How it works
+            </a>
+            <a href="#features" className="hover:text-[#FBF3E4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6F61]">
+              Features
+            </a>
+            <a href="#ai" className="hover:text-[#FBF3E4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6F61]">
+              AI
+            </a>
+            <a href="#security" className="hover:text-[#FBF3E4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6F61]">
+              Security
+            </a>
+          </nav>
+
+          <div className="hidden items-center gap-3 md:flex">
+            <Link
+              to="/login"
+              className="rounded-lg px-3 py-2 text-sm font-bold text-[#FBF3E4] hover:bg-[#FBF3E4]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
+            >
+              Log in
+            </Link>
+            <Link
+              to="/signup"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#B8382B] px-4 py-2 text-sm font-bold text-[#FFFBF3] transition hover:bg-[#972C22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
+            >
+              Create your account
+            </Link>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="rounded-lg border border-[#FBF3E4]/15 bg-[#09182E] p-2 text-[#FBF3E4] md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+          </button>
+        </div>
+
+        {mobileMenuOpen && (
+          <div className="border-t border-[#FBF3E4]/10 bg-[#050E1C] px-5 py-4 md:hidden">
+            <nav className="flex flex-col gap-2 text-sm font-bold" aria-label="Mobile navigation">
+              <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 text-[#FBF3E4] hover:bg-[#FBF3E4]/10">
+                How it works
+              </a>
+              <a href="#features" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 text-[#FBF3E4] hover:bg-[#FBF3E4]/10">
+                Features
+              </a>
+              <a href="#ai" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 text-[#FBF3E4] hover:bg-[#FBF3E4]/10">
+                AI
+              </a>
+              <a href="#security" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 text-[#FBF3E4] hover:bg-[#FBF3E4]/10">
+                Security
+              </a>
+              <div className="mt-2 flex flex-col gap-2 border-t border-[#FBF3E4]/10 pt-3">
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex w-full items-center justify-center rounded-lg border border-[#FBF3E4]/25 px-4 py-2 text-sm font-bold text-[#FBF3E4]"
+                >
+                  Log in
+                </Link>
+                <Link
+                  to="/signup"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex w-full items-center justify-center rounded-lg bg-[#B8382B] px-4 py-2 text-sm font-bold text-[#FFFBF3]"
+                >
+                  Create your account
+                </Link>
+              </div>
+            </nav>
+          </div>
+        )}
+      </header>
+
+      <main id="main-content">
+        {/* 1. Hero with large spotlight beam over dark-navy 3D warehouse */}
+        <Spotlight className="border-b border-[#FBF3E4]/10">
+          <section
+            aria-labelledby="hero-headline"
+            className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-7xl flex-col justify-center px-5 py-12 sm:px-8 lg:py-14"
+          >
+            <div className="grid items-center gap-10 lg:grid-cols-[45fr_55fr]">
+              <div>
+                <h1
+                  id="hero-headline"
+                  style={{ '--ink': '#FBF3E4' }}
+                  className="font-display shimmer text-[2.5rem] leading-[1.06] tracking-[-0.02em] sm:text-[3.5rem] lg:text-[4.1rem] xl:text-[4.4rem]"
+                >
+                  Know your stock before your customer asks.
+                </h1>
+
+                <p className="mt-6 max-w-xl text-[17px] leading-[1.6] text-[#FBF3E4]/82">
+                  Orders, inventory, customers and invoices in one place.
+                </p>
+
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <Link
+                    to="/signup"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#B8382B] px-5 py-3 text-[15px] font-bold text-[#FFFBF3] transition hover:bg-[#972C22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
+                  >
+                    Create your account
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#FBF3E4]/30 bg-[#09182E]/80 px-5 py-3 text-[15px] font-bold text-[#FBF3E4] transition hover:border-[#FF6F61]/60 hover:bg-[#0F213D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
+                  >
+                    Log in
+                  </Link>
+                </div>
+
+                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold text-[#FBF3E4]/72">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#C68B59]" aria-hidden="true" />
+                    Cartons
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#1F9D6B]" aria-hidden="true" />
+                    Fulfilled
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#F5A524]" aria-hidden="true" />
+                    Low stock
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                <div className="relative overflow-hidden rounded-3xl border border-[#FBF3E4]/14 bg-[#030A14] shadow-2xl">
+                  <div className="relative h-[320px] w-full sm:h-[390px] lg:h-[440px]">
+                    {heroCapability.canRender3D && mountHeroCanvas ? (
+                      <Suspense
+                        fallback={
+                          <GodownFallbackSvg
+                            variant="hero"
+                            selectedRackId={selectedRack?.id}
+                            onSelectRack={setSelectedRack}
+                          />
+                        }
+                      >
+                        <LazyGodownScene
+                          mode="hero"
+                          onPhaseChange={setHeroPhaseIndex}
+                          selectedRackId={selectedRack?.id}
+                          onSelectRack={setSelectedRack}
+                          ariaLabel="Interactive dark-navy 3D warehouse lit by a spotlight beam that follows your pointer."
+                        />
+                      </Suspense>
+                    ) : (
+                      <GodownFallbackSvg
+                        variant="hero"
+                        selectedRackId={selectedRack?.id}
+                        onSelectRack={setSelectedRack}
+                      />
+                    )}
+
+                    {selectedRack && (
+                      <div
+                        className="absolute right-3 bottom-3 left-3 rounded-xl border border-[#FBF3E4]/20 bg-[#050E1C]/95 p-3.5 shadow-xl backdrop-blur sm:left-auto sm:w-64"
+                        role="dialog"
+                        aria-label={`Stock details for ${selectedRack.name}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-mono text-[11px] text-[#FBF3E4]/65">
+                              Rack {selectedRack.id} · {selectedRack.sku}
+                            </p>
+                            <p className="truncate text-sm font-bold text-[#FBF3E4]">
+                              {selectedRack.name}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRack(null)}
+                            aria-label="Close stock card"
+                            className="rounded p-0.5 text-[#FBF3E4]/65 hover:text-[#FBF3E4]"
+                          >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                        {(() => {
+                          const qty = heroPostOrder ? selectedRack.postOrderStock : selectedRack.baseStock;
+                          const isLow = qty <= selectedRack.reorderLevel;
+                          return (
+                            <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#FBF3E4]/10 pt-2.5">
+                              <div>
+                                <p className="text-[11px] text-[#FBF3E4]/65">On hand</p>
+                                <p className="text-base font-bold tabular-nums text-[#FBF3E4]">
+                                  {qty} {selectedRack.unit}
+                                </p>
+                              </div>
+                              <span
+                                className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                                  isLow
+                                    ? 'bg-[#F5A524] text-[#050E1C]'
+                                    : 'bg-[#1F9D6B]/25 text-[#7CE8BC]'
+                                }`}
+                              >
+                                {isLow ? `Reorder ${selectedRack.suggestedReorder}` : 'Healthy stock'}
+                              </span>
+                            </div>
+                          );
+                        })()}
+                        <p className="mt-1.5 text-[11px] tabular-nums text-[#FBF3E4]/60">
+                          Unit price: {formatINR(selectedRack.unitPrice)} · Sample data
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Live status bar synced to animation */}
+                  <div
+                    className="grid gap-3 border-t border-[#FBF3E4]/10 bg-[#09182E]/95 px-4 py-3.5 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:px-5"
+                    aria-live="polite"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-bold text-[#FBF3E4]">{activePhase.sku}</p>
+                      <p className="truncate text-xs text-[#FBF3E4]/72">
+                        {activePhase.itemName} · {activePhase.note}
+                      </p>
+                    </div>
+                    <div className="flex items-baseline gap-2 sm:flex-col sm:items-end sm:gap-0">
+                      <span className="text-[11px] font-bold uppercase tracking-wide text-[#FBF3E4]/60">
+                        Stock
+                      </span>
+                      <span className="text-lg font-bold tabular-nums text-[#FBF3E4]">
+                        {activePhase.qty}
+                      </span>
+                    </div>
+                    <div className="flex items-center sm:justify-end">
+                      <span
+                        className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap ${
+                          activePhase.tone === 'amber'
+                            ? 'bg-[#F5A524] text-[#050E1C]'
+                            : activePhase.tone === 'green'
+                              ? 'bg-[#1F9D6B]/25 text-[#7CE8BC]'
+                              : 'bg-[#FF6F61]/18 text-[#FFA196]'
+                        }`}
+                      >
+                        {activePhase.status}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Keyboard-accessible rack inspector */}
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                  <span className="text-xs text-[#FBF3E4]/68">
+                    {heroCapability.canRender3D
+                      ? 'Move your pointer to shine the spotlight. Click a shelf to inspect.'
+                      : 'Static godown preview. Select a rack to inspect stock.'}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Inspect rack stock">
+                    {GODOWN_RACKS.map((rack) => {
+                      const isSelected = selectedRack?.id === rack.id;
+                      return (
+                        <button
+                          key={rack.id}
+                          type="button"
+                          onClick={() => setSelectedRack(isSelected ? null : rack)}
+                          aria-pressed={isSelected}
+                          className={`rounded-md px-2 py-1 text-[11px] font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61] ${
+                            isSelected
+                              ? 'bg-[#B8382B] text-[#FFFBF3]'
+                              : 'bg-[#FBF3E4]/10 text-[#FBF3E4]/80 hover:bg-[#FBF3E4]/20'
+                          }`}
+                        >
+                          {rack.id}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </Spotlight>
+
+        {/* 2. One order, four steps */}
+        <OrderStory canRender3D={heroCapability.canRender3D} />
+
+        {/* 3. Features with glowing card borders */}
+        <section
+          id="features"
+          aria-labelledby="features-heading"
+          className="border-t border-[#FBF3E4]/10 py-20 lg:py-28"
+        >
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
+            <div className="max-w-2xl">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#FF8A7D]">
+                Features
+              </p>
+              <h2
+                id="features-heading"
+                className="font-display mt-3 text-[2.25rem] font-bold leading-[1.08] tracking-[-0.02em] text-[#FBF3E4] sm:text-5xl"
+              >
+                Everything your godown needs on one screen
+              </h2>
+            </div>
+
+            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map((feat) => {
+                const Icon = feat.icon;
+                return (
+                  <Spotlight
+                    key={feat.title}
+                    borderGlow
+                    className="rounded-2xl border border-[#FBF3E4]/12 bg-[#09182E] p-6 transition hover:bg-[#0C203B]"
+                  >
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FF6F61]/18 text-[#FF8A7D]">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-4 text-lg font-bold text-[#FBF3E4]">{feat.title}</h3>
+                    <p className="mt-2 text-[15px] leading-relaxed text-[#FBF3E4]/78">
+                      {feat.description}
+                    </p>
+                  </Spotlight>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Ask your business */}
+        <AskDemo />
+
+        {/* 5. Roles and security */}
+        <RoleSwitcher />
+
+        {/* 6. Final call — Cream band (no spotlight) */}
+        <section
+          aria-labelledby="cta-heading"
+          className="relative z-10 bg-[#FBF3E4] py-20 text-[#050E1C] lg:py-28"
+        >
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
+            <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+              <div>
+                <h2
+                  id="cta-heading"
+                  className="font-display text-[2.25rem] font-bold leading-[1.06] tracking-[-0.02em] text-[#050E1C] sm:text-5xl"
+                >
+                  Put your godown on one screen
+                </h2>
+                <p className="mt-3 max-w-xl text-[17px] text-[#050E1C]/80">
+                  Orders, inventory, customers and invoices in one place, with clear reorder alerts.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  to="/signup"
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#B8382B] px-6 py-3.5 text-base font-bold text-[#FFFBF3] transition hover:bg-[#972C22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#050E1C]"
+                >
+                  Create your account
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="relative z-10 border-t border-[#FBF3E4]/10 bg-[#030A14] py-10 text-[#FBF3E4]">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-5 sm:flex-row sm:items-center sm:px-8">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#B8382B] text-[#FFFBF3]">
+              <Boxes className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="font-sans text-base font-bold text-[#FBF3E4]">VyaparFlow</span>
+          </div>
+          <nav className="flex flex-wrap items-center gap-6 text-sm font-bold text-[#FBF3E4]/72" aria-label="Footer">
+            <a href="#how-it-works" className="hover:text-[#FBF3E4]">How it works</a>
+            <a href="#features" className="hover:text-[#FBF3E4]">Features</a>
+            <a href="#ai" className="hover:text-[#FBF3E4]">AI</a>
+            <a href="#security" className="hover:text-[#FBF3E4]">Security</a>
+            <Link to="/login" className="hover:text-[#FBF3E4]">Log in</Link>
+            <Link to="/signup" className="text-[#FFA196] hover:underline">Create your account</Link>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  );
+}

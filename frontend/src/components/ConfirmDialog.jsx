@@ -13,7 +13,7 @@ export function ConfirmDialog({
 }) {
   return (
     <Modal open={open} onClose={loading ? undefined : onClose} title={title} width="sm">
-      <p className="text-sm text-slate-600">{message}</p>
+      <p className="text-sm text-slate-600 dark:text-slate-400">{message}</p>
       <div className="mt-6 flex justify-end gap-2">
         <button
           type="button"

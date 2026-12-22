@@ -63,11 +63,11 @@ export function Signup() {
 
   return (
     <div>
-      <h2 className="mb-1 text-lg font-semibold text-slate-900">Create your account</h2>
-      <p className="mb-5 text-sm text-slate-500">Enter your details to get started.</p>
+      <h2 className="mb-1 text-lg font-semibold text-slate-900 dark:text-slate-100">Create your account</h2>
+      <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">Enter your details to get started.</p>
 
       {serverError && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300">
           {serverError}
         </div>
       )}
@@ -95,7 +95,7 @@ export function Signup() {
         />
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">Mobile number</label>
+          <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Mobile number</label>
           <div className="flex gap-2">
             <select
               value={countryCode}
@@ -124,8 +124,8 @@ export function Signup() {
               })}
             />
           </div>
-          {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>}
-          <p className="mt-1 text-xs text-slate-500">Used for account recovery &amp; order alerts.</p>
+          {errors.phone && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.phone.message}</p>}
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Used for account recovery &amp; order alerts.</p>
         </div>
 
         <FormField
@@ -161,9 +161,9 @@ export function Signup() {
 
       <SocialAuthButtons mode="signup" />
 
-      <p className="mt-5 text-center text-sm text-slate-600">
+      <p className="mt-5 text-center text-sm text-slate-600 dark:text-slate-400">
         Already have an account?{' '}
-        <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
+        <Link to="/login" className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
           Login
         </Link>
       </p>

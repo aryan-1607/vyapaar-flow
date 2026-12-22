@@ -41,6 +41,16 @@ export function CustomersList() {
     placeholderData: keepPreviousData,
   });
 
+  // Reset out-of-range page after deleting the last customer on a later page
+  useEffect(() => {
+    if (data && page > 1) {
+      const totalPages = Math.max(1, Math.ceil((data.total || 0) / (data.limit || 20)));
+      if (page > totalPages) setPage(totalPages);
+    }
+  }, [data, page]);
+
+  const hasFilters = Boolean(debouncedSearch);
+
   const deleteMutation = useMutation({
     mutationFn: (id) => customersApi.remove(id),
     onSuccess: (_res, id) => {
@@ -64,7 +74,7 @@ export function CustomersList() {
       key: 'name',
       header: 'Name',
       render: (r) => (
-        <Link to={`/customers/${r.id}`} className="font-semibold text-indigo-600 hover:text-indigo-500">
+        <Link to={`/customers/${r.id}`} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
           {r.name}
         </Link>
       ),
@@ -86,7 +96,7 @@ export function CustomersList() {
                       setEditingCustomer(r);
                       setModalOpen(true);
                     }}
-                    className="text-xs font-medium text-indigo-600 hover:text-indigo-500"
+                    className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                   >
                     Edit
                   </button>
@@ -95,7 +105,7 @@ export function CustomersList() {
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(r)}
-                    className="text-xs font-medium text-red-600 hover:text-red-500"
+                    className="text-xs font-medium text-red-600 dark:text-red-400 hover:text-red-500"
                   >
                     Delete
                   </button>
@@ -131,7 +141,7 @@ export function CustomersList() {
 
       <div className="card mb-4 p-3.5">
         <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
           <input
             type="text"
             value={search}
@@ -139,7 +149,7 @@ export function CustomersList() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by name, email, or phone..."
+            placeholder="Search by name, email, phone, tax ID, or address..."
             className="input pl-9"
           />
         </div>
@@ -150,9 +160,9 @@ export function CustomersList() {
         rows={data?.items || []}
         loading={isLoading}
         error={error}
-        emptyMessage="No customers yet."
+        emptyMessage={hasFilters ? 'No matching customers found.' : 'No customers yet.'}
         emptyAction={
-          canWrite && (
+          !hasFilters && canWrite ? (
             <button
               type="button"
               onClick={() => {
@@ -164,7 +174,7 @@ export function CustomersList() {
               <Plus className="h-4 w-4" />
               Add customer
             </button>
-          )
+          ) : null
         }
         onRowClick={(row) => navigate(`/customers/${row.id}`)}
         pagination={

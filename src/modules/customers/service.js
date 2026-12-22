@@ -23,7 +23,15 @@ exports.list = async (tenantId, { search, page, limit }) => {
   let where = 'tenant_id = $1';
   if (search) {
     params.push(likePattern(search));
-    where += ` AND (name ILIKE $${params.length} ESCAPE '\\' OR email ILIKE $${params.length} ESCAPE '\\' OR phone ILIKE $${params.length} ESCAPE '\\')`;
+    const pIdx = params.length;
+    where += ` AND (
+      name ILIKE $${pIdx} ESCAPE '\\'
+      OR email ILIKE $${pIdx} ESCAPE '\\'
+      OR phone ILIKE $${pIdx} ESCAPE '\\'
+      OR tax_id ILIKE $${pIdx} ESCAPE '\\'
+      OR billing_address ILIKE $${pIdx} ESCAPE '\\'
+      OR shipping_address ILIKE $${pIdx} ESCAPE '\\'
+    )`;
   }
   const total = (await query(`SELECT count(*)::int AS n FROM customers WHERE ${where}`, params)).rows[0].n;
   params.push(limit, (page - 1) * limit);

@@ -20,6 +20,7 @@ export const authApi = {
   forgotPassword: (body) => unwrap(apiClient.post('/auth/forgot-password', body)),
   resetPassword: (body) => unwrap(apiClient.post('/auth/reset-password', body)),
   oauthProviders: () => unwrap(apiClient.get('/auth/oauth/providers')),
+  testAccounts: () => unwrap(apiClient.get('/auth/test-accounts')),
   devOAuth: (body) => unwrap(apiClient.post('/auth/oauth/dev', body)),
   me: () => unwrap(apiClient.get('/auth/me')),
   updateProfile: (body) => unwrap(apiClient.patch('/auth/profile', body)),

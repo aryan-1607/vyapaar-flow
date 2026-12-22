@@ -1,6 +1,7 @@
 const { query, withTransaction } = require('../../config/db');
 const ApiError = require('../../utils/ApiError');
 const { applyStockChange } = require('./stock');
+const { likePattern } = require('../../utils/like');
 
 exports.adjust = async (tenantId, userId, { productId, type, delta, note }) => {
   if (type === 'PURCHASE_IN' && delta < 0) throw new ApiError(400, 'PURCHASE_IN needs a positive delta', 'VALIDATION_ERROR');
@@ -14,12 +15,38 @@ exports.adjust = async (tenantId, userId, { productId, type, delta, note }) => {
   });
 };
 
-exports.movements = async (tenantId, { productId, type, page, limit }) => {
+exports.movements = async (tenantId, { productId, type, search, page, limit }) => {
   const params = [tenantId];
   let where = 'm.tenant_id = $1';
   if (productId) { params.push(productId); where += ` AND m.product_id = $${params.length}`; }
   if (type) { params.push(type); where += ` AND m.type = $${params.length}`; }
-  const total = (await query(`SELECT count(*)::int AS n FROM stock_movements m WHERE ${where}`, params)).rows[0].n;
+  if (search) {
+    const cleaned = String(search).trim();
+    params.push(likePattern(cleaned));
+    const pIdx = params.length;
+    const conditions = [
+      `p.name ILIKE $${pIdx} ESCAPE '\\'`,
+      `p.sku ILIKE $${pIdx} ESCAPE '\\'`,
+      `m.type ILIKE $${pIdx} ESCAPE '\\'`,
+      `m.note ILIKE $${pIdx} ESCAPE '\\'`,
+      `u.name ILIKE $${pIdx} ESCAPE '\\'`,
+      `m.quantity::text ILIKE $${pIdx} ESCAPE '\\'`,
+      `m.before_qty::text ILIKE $${pIdx} ESCAPE '\\'`,
+      `m.after_qty::text ILIKE $${pIdx} ESCAPE '\\'`,
+      `to_char(m.created_at, 'DD Mon YYYY HH24:MI YYYY-MM-DD') ILIKE $${pIdx} ESCAPE '\\'`,
+    ];
+    where += ` AND (${conditions.join(' OR ')})`;
+  }
+  const total = (
+    await query(
+      `SELECT count(*)::int AS n
+         FROM stock_movements m
+         JOIN products p ON p.id = m.product_id AND p.tenant_id = m.tenant_id
+         LEFT JOIN users u ON u.id = m.user_id AND u.tenant_id = m.tenant_id
+        WHERE ${where}`,
+      params
+    )
+  ).rows[0].n;
   params.push(limit, (page - 1) * limit);
   const { rows } = await query(
     `SELECT m.*, p.sku, p.name AS product_name, u.name AS user_name

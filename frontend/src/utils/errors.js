@@ -1,6 +1,7 @@
 const ERROR_MESSAGES = {
   UNAUTHORIZED: 'Your session has expired. Please log in again.',
   INVALID_CREDENTIALS: 'Invalid email or password.',
+  EMAIL_NOT_REGISTERED: 'This email is not registered yet. Please create an account first.',
   WRONG_CURRENT_PASSWORD: 'Your current password is incorrect.',
   USER_INACTIVE: 'Your account is deactivated. Please contact your admin.',
   TENANT_INACTIVE: 'This company account is suspended.',

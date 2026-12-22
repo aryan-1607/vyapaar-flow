@@ -11,7 +11,7 @@ export const FormField = forwardRef(function FormField(
   return (
     <div>
       {label && (
-        <label htmlFor={fieldId} className="mb-1.5 block text-sm font-medium text-slate-700">
+        <label htmlFor={fieldId} className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">
           {label}
         </label>
       )}
@@ -24,8 +24,8 @@ export const FormField = forwardRef(function FormField(
       ) : (
         <input id={fieldId} ref={ref} className={controlClass} {...rest} />
       )}
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-      {!error && hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {!error && hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
     </div>
   );
 });

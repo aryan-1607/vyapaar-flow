@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Minus, Plus, Search, Trash2, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -67,6 +67,7 @@ export function OrderCreate() {
     () => calculateOrderTotals(lines, discount === '' ? 0 : discount),
     [lines, discount]
   );
+  const negativeDiscount = discount !== '' && Number(discount) < 0;
 
   const createMutation = useMutation({
     mutationFn: (payload) => ordersApi.create(payload),
@@ -77,8 +78,10 @@ export function OrderCreate() {
       queryClient.invalidateQueries({ queryKey: ['product'] });
       queryClient.invalidateQueries({ queryKey: ['movements'] });
       queryClient.invalidateQueries({ queryKey: ['low-stock'] });
+      queryClient.invalidateQueries({ queryKey: ['inventory-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['customer'] });
+      queryClient.invalidateQueries({ queryKey: ['ai-reorder'] });
       navigate(`/orders/${created.id}`);
     },
     onError: async (err) => {
@@ -105,7 +108,7 @@ export function OrderCreate() {
                 ...l,
                 available: avail,
                 qty: avail > 0 ? Math.min(l.qty, avail) : 0,
-                warning: avail < l.qty ? `Only ${avail} available` : undefined,
+                warning: avail <= 0 ? 'Out of stock — remove this item' : avail < l.qty ? `Only ${avail} available` : undefined,
               };
             })
         );
@@ -173,16 +176,16 @@ export function OrderCreate() {
   };
 
   const hasInvalidLines =
-    lines.length === 0 || lines.some((l) => l.qty < 1 || l.qty > l.available);
+    lines.length === 0 || lines.some((l) => l.available <= 0 || l.qty < 1 || l.qty > l.available);
 
-  const canPlace = !hasInvalidLines && !totals.discountTooHigh && !createMutation.isPending;
+  const canPlace = !hasInvalidLines && !totals.discountTooHigh && !negativeDiscount && !createMutation.isPending;
 
   const handlePlaceOrder = () => {
     if (!canPlace) return;
     createMutation.mutate({
       customerId: selectedCustomer?.id || null,
       items: lines.map((l) => ({ productId: l.productId, qty: l.qty })),
-      discount: discount === '' ? 0 : Number(discount),
+      discount: discount === '' ? 0 : Math.max(0, Number(discount) || 0),
     });
   };
 
@@ -196,12 +199,12 @@ export function OrderCreate() {
           {/* Customer Picker */}
           <div className="card p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">Customer</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Customer</h2>
               {can(user?.role, 'customer:write') && (
                 <button
                   type="button"
                   onClick={() => setQuickCustomerOpen(true)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-500"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
                   New customer
@@ -246,17 +249,17 @@ export function OrderCreate() {
               </div>
 
               {customerDropdownOpen && (
-                <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-1 shadow-lg">
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedCustomer(null);
                       setCustomerDropdownOpen(false);
                     }}
-                    className="flex w-full items-center justify-between px-3.5 py-2 text-left text-sm hover:bg-slate-50"
+                    className="flex w-full items-center justify-between px-3.5 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50"
                   >
-                    <span className="font-medium text-slate-900">Walk-in customer</span>
-                    <span className="text-xs text-slate-400">Default</span>
+                    <span className="font-medium text-slate-900 dark:text-slate-100">Walk-in customer</span>
+                    <span className="text-xs text-slate-400 dark:text-slate-500">Default</span>
                   </button>
                   {(customersData?.items || []).map((c) => (
                     <button
@@ -266,17 +269,22 @@ export function OrderCreate() {
                         setSelectedCustomer(c);
                         setCustomerDropdownOpen(false);
                       }}
-                      className="flex w-full items-center justify-between px-3.5 py-2 text-left text-sm hover:bg-indigo-50"
+                      className="flex w-full items-center justify-between px-3.5 py-2 text-left text-sm hover:bg-indigo-50 dark:hover:bg-indigo-500/15"
                     >
-                      <span className="font-medium text-slate-900">{c.name}</span>
-                      <span className="text-xs text-slate-500">{c.phone || c.email || ''}</span>
+                      <span className="font-medium text-slate-900 dark:text-slate-100">{c.name}</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">{c.phone || c.email || ''}</span>
                     </button>
                   ))}
-                  <div className="border-t border-slate-100 px-3.5 py-1.5 text-right">
+                  {customersData && (customersData.items || []).length === 0 && (
+                    <p className="px-3.5 py-2 text-xs text-slate-400 dark:text-slate-500">
+                      {debouncedCustomerSearch ? 'No matching customers found.' : 'No saved customers yet.'}
+                    </p>
+                  )}
+                  <div className="border-t border-slate-100 dark:border-slate-800 px-3.5 py-1.5 text-right">
                     <button
                       type="button"
                       onClick={() => setCustomerDropdownOpen(false)}
-                      className="text-xs text-slate-500 hover:text-slate-700"
+                      className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
                     >
                       Close
                     </button>
@@ -288,9 +296,9 @@ export function OrderCreate() {
 
           {/* Product Picker */}
           <div className="card p-5">
-            <h2 className="mb-3 text-sm font-semibold text-slate-900">Add products</h2>
+            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">Add products</h2>
             <div className="relative mb-3">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
               <input
                 type="text"
                 value={productSearch}
@@ -300,58 +308,81 @@ export function OrderCreate() {
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {(productsData?.items || []).map((p) => {
-                const out = p.on_hand <= 0;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    disabled={out}
-                    onClick={() => addProduct(p)}
-                    className={`flex items-center justify-between rounded-lg border p-3 text-left transition ${
-                      out
-                        ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-60'
-                        : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40'
-                    }`}
-                  >
-                    <div className="min-w-0 pr-2">
-                      <p className="truncate text-sm font-medium text-slate-900">{p.name}</p>
-                      <p className="text-xs text-slate-500">
-                        {p.sku} · {formatMoney(p.sell_price)}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      {out ? (
-                        <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                          Out of stock
-                        </span>
-                      ) : (
-                        <span className="text-xs font-medium text-emerald-700">
-                          {p.on_hand} {p.unit}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            {(productsData?.items || []).length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-200 dark:border-slate-800 px-4 py-8 text-center">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {debouncedProductSearch
+                    ? 'No matching active products found.'
+                    : 'No active products yet. Add a product before placing an order.'}
+                </p>
+                {!debouncedProductSearch && can(user?.role, 'product:write') && (
+                  <Link to="/products/new" className="btn-secondary mt-3 inline-flex text-xs">
+                    <Plus className="h-3.5 w-3.5" />
+                    Add product
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <>
+                {(productsData.items || []).every((p) => p.on_hand <= 0) && (
+                  <p className="mb-2.5 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/15 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                    All matching products currently have 0 stock. Adjust stock in Inventory before creating an order.
+                  </p>
+                )}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {(productsData.items || []).map((p) => {
+                    const out = p.on_hand <= 0;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        disabled={out}
+                        onClick={() => addProduct(p)}
+                        className={`flex items-center justify-between rounded-lg border p-3 text-left transition ${
+                          out
+                            ? 'cursor-not-allowed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 opacity-60'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-300 dark:hover:border-indigo-500/30 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/15'
+                        }`}
+                      >
+                        <div className="min-w-0 pr-2">
+                          <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">{p.name}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {p.sku} · {formatMoney(p.sell_price)}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          {out ? (
+                            <span className="rounded bg-red-100 dark:bg-red-500/15 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-300">
+                              Out of stock
+                            </span>
+                          ) : (
+                            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                              {p.on_hand} {p.unit}
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
 
           {/* Order Items Table */}
           <div className="card overflow-hidden">
-            <div className="border-b border-slate-200 px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-slate-900">Order items ({lines.length})</h2>
+            <div className="border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Order items ({lines.length})</h2>
             </div>
 
             {lines.length === 0 ? (
-              <div className="px-5 py-10 text-center text-sm text-slate-500">
+              <div className="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                 Search and select products above to add items
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                  <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-sm">
+                  <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     <tr>
                       <th className="px-4 py-3">Product</th>
                       <th className="px-4 py-3">Unit price</th>
@@ -361,16 +392,16 @@ export function OrderCreate() {
                       <th className="px-4 py-3" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 bg-white">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
                     {lines.map((l) => (
                       <tr key={l.productId}>
                         <td className="px-4 py-3">
-                          <p className="font-medium text-slate-900">{l.name}</p>
-                          <p className="text-xs text-slate-400">
+                          <p className="font-medium text-slate-900 dark:text-slate-100">{l.name}</p>
+                          <p className="text-xs text-slate-400 dark:text-slate-500">
                             {l.sku} · Max {l.available}
                           </p>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-300">
                           {formatMoney(l.unitPrice)}
                         </td>
                         <td className="px-4 py-3">
@@ -380,7 +411,7 @@ export function OrderCreate() {
                               aria-label="Decrease qty"
                               onClick={() => updateLineQty(l.productId, l.qty - 1)}
                               disabled={l.qty <= 1}
-                              className="rounded border border-slate-300 p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                              className="rounded border border-slate-300 dark:border-slate-700 p-1 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
                             >
                               <Minus className="h-3.5 w-3.5" />
                             </button>
@@ -397,15 +428,15 @@ export function OrderCreate() {
                               aria-label="Increase qty"
                               onClick={() => updateLineQty(l.productId, l.qty + 1)}
                               disabled={l.qty >= l.available}
-                              className="rounded border border-slate-300 p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                              className="rounded border border-slate-300 dark:border-slate-700 p-1 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
                             >
                               <Plus className="h-3.5 w-3.5" />
                             </button>
                           </div>
-                          {l.warning && <p className="mt-1 text-xs text-red-600">{l.warning}</p>}
+                          {l.warning && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{l.warning}</p>}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">{l.taxPct}%</td>
-                        <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-300">{l.taxPct}%</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
                           {formatMoney(l.unitPrice * l.qty)}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -413,7 +444,7 @@ export function OrderCreate() {
                             type="button"
                             aria-label="Remove item"
                             onClick={() => removeLine(l.productId)}
-                            className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                            className="rounded p-1 text-slate-400 dark:text-slate-500 hover:bg-red-50 dark:hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -430,23 +461,23 @@ export function OrderCreate() {
         {/* Right: Sticky Summary Card */}
         <div className="lg:col-span-1">
           <div className="card sticky top-20 p-5">
-            <h2 className="mb-4 text-base font-semibold text-slate-900">Order Summary</h2>
+            <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">Order Summary</h2>
 
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between">
-                <dt className="text-slate-500">Customer</dt>
-                <dd className="font-medium text-slate-900">
+                <dt className="text-slate-500 dark:text-slate-400">Customer</dt>
+                <dd className="font-medium text-slate-900 dark:text-slate-100">
                   {selectedCustomer ? selectedCustomer.name : 'Walk-in'}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500">Subtotal</dt>
-                <dd className="font-medium text-slate-900">{formatMoney(totals.subtotal)}</dd>
+                <dt className="text-slate-500 dark:text-slate-400">Subtotal</dt>
+                <dd className="font-medium text-slate-900 dark:text-slate-100">{formatMoney(totals.subtotal)}</dd>
               </div>
 
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="order-discount" className="text-slate-500">
+                  <label htmlFor="order-discount" className="text-slate-500 dark:text-slate-400">
                     Discount (₹)
                   </label>
                   <input
@@ -459,25 +490,30 @@ export function OrderCreate() {
                     className={`input w-28 text-right ${totals.discountTooHigh ? 'input-error' : ''}`}
                   />
                 </div>
-                {totals.discountTooHigh && (
-                  <p className="mt-1 text-right text-xs text-red-600">
+                {negativeDiscount && (
+                  <p className="mt-1 text-right text-xs text-red-600 dark:text-red-400">
+                    Discount cannot be negative
+                  </p>
+                )}
+                {totals.discountTooHigh && !negativeDiscount && (
+                  <p className="mt-1 text-right text-xs text-red-600 dark:text-red-400">
                     Discount cannot exceed subtotal
                   </p>
                 )}
               </div>
 
               <div className="flex justify-between">
-                <dt className="text-slate-500">Tax</dt>
-                <dd className="font-medium text-slate-900">{formatMoney(totals.tax)}</dd>
+                <dt className="text-slate-500 dark:text-slate-400">Tax</dt>
+                <dd className="font-medium text-slate-900 dark:text-slate-100">{formatMoney(totals.tax)}</dd>
               </div>
 
-              <div className="flex items-baseline justify-between border-t border-slate-200 pt-3">
-                <dt className="text-base font-semibold text-slate-900">Grand total</dt>
-                <dd className="text-2xl font-bold text-slate-900">{formatMoney(totals.total)}</dd>
+              <div className="flex items-baseline justify-between border-t border-slate-200 dark:border-slate-800 pt-3">
+                <dt className="text-base font-semibold text-slate-900 dark:text-slate-100">Grand total</dt>
+                <dd className="text-2xl font-bold text-slate-900 dark:text-slate-100">{formatMoney(totals.total)}</dd>
               </div>
             </dl>
 
-            <p className="mt-3 text-xs text-slate-400">
+            <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">
               Final totals are verified and calculated on the server.
             </p>
 

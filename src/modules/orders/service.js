@@ -309,13 +309,43 @@ exports.list = async (tenantId, { status, customerId, search, from, to, page, li
   if (status) { params.push(status); where += ` AND o.status = $${params.length}`; }
   if (customerId) { params.push(customerId); where += ` AND o.customer_id = $${params.length}`; }
   if (search) {
-    params.push(likePattern(search));
-    where += ` AND o.order_no ILIKE $${params.length} ESCAPE '\\'`;
+    const cleaned = String(search).trim();
+    const numericCandidate = cleaned.replace(/[₹$€£,\s]/g, '');
+    const isNum = /^-?\d+(\.\d+)?$/.test(numericCandidate);
+
+    params.push(likePattern(cleaned));
+    const pIdx = params.length;
+
+    const conditions = [
+      `o.order_no ILIKE $${pIdx} ESCAPE '\\'`,
+      `COALESCE(c.name, 'Walk-in') ILIKE $${pIdx} ESCAPE '\\'`,
+      `o.status ILIKE $${pIdx} ESCAPE '\\'`,
+      `o.total::text ILIKE $${pIdx} ESCAPE '\\'`,
+      `to_char(o.created_at, 'DD Mon YYYY HH24:MI YYYY-MM-DD') ILIKE $${pIdx} ESCAPE '\\'`,
+    ];
+
+    if (isNum) {
+      const numVal = Number(numericCandidate);
+      if (Number.isFinite(numVal) && Math.abs(numVal) <= 1000000000) {
+        params.push(numVal);
+        conditions.push(`o.total = $${params.length}`);
+      }
+    }
+
+    where += ` AND (${conditions.join(' OR ')})`;
   }
   if (from) { params.push(from); where += ` AND o.created_at >= $${params.length}`; }
   if (to) { params.push(to); where += ` AND o.created_at <= $${params.length}`; }
 
-  const total = (await query(`SELECT count(*)::int AS n FROM orders o WHERE ${where}`, params)).rows[0].n;
+  const total = (
+    await query(
+      `SELECT count(*)::int AS n
+         FROM orders o
+         LEFT JOIN customers c ON c.id = o.customer_id AND c.tenant_id = o.tenant_id
+        WHERE ${where}`,
+      params
+    )
+  ).rows[0].n;
   params.push(limit, (page - 1) * limit);
   const { rows } = await query(
     `SELECT o.*, c.name AS customer_name

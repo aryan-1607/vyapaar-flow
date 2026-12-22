@@ -20,6 +20,7 @@ import {
 import { AlertTriangle, Plus, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { dashboardApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useTheme } from '../../theme/ThemeContext';
 import { can } from '../../utils/permissions';
 import { formatDateTime, formatMoney, formatShortMoney, toNumber } from '../../utils/format';
 import { getErrorMessage } from '../../utils/errors';
@@ -30,8 +31,16 @@ import { CustomerFormModal } from '../customers/CustomerFormModal';
 
 export function Dashboard() {
   const { user } = useAuth();
+  const { isDark } = useTheme();
   const [adjustProduct, setAdjustProduct] = useState(null);
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
+
+  const gridStroke = isDark ? '#1e293b' : '#e2e8f0';
+  const tickFill = isDark ? '#94a3b8' : '#64748b';
+  const tooltipStyle = isDark
+    ? { backgroundColor: '#0f172a', borderColor: '#334155', color: '#f1f5f9', borderRadius: '0.5rem' }
+    : { borderRadius: '0.5rem' };
+  const tooltipLabelStyle = isDark ? { color: '#f8fafc' } : undefined;
 
   const canOrder = can(user?.role, 'order:create');
   const canProduct = can(user?.role, 'product:write');
@@ -64,7 +73,7 @@ export function Dashboard() {
     revenue: toNumber(p.revenue),
   }));
 
-  const ordersByStatus = data?.ordersByStatus || [];
+  const ordersByStatus = (data?.ordersByStatus || []).filter((s) => Number(s.count) > 0);
   const recentOrders = data?.recentOrders || [];
   const lowStockItems = data?.lowStockItems || [];
 
@@ -102,8 +111,8 @@ export function Dashboard() {
       />
 
       {error ? (
-        <div className="card border-red-200 bg-red-50 p-6">
-          <p className="text-sm text-red-700">{getErrorMessage(error)}</p>
+        <div className="card border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 p-6">
+          <p className="text-sm text-red-700 dark:text-red-300">{getErrorMessage(error)}</p>
           <button type="button" onClick={() => refetch()} className="btn-secondary mt-3 text-xs">
             <RefreshCw className="h-3.5 w-3.5" />
             Retry
@@ -114,20 +123,20 @@ export function Dashboard() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div key={idx} className="card p-5">
-                <div className="h-3 w-24 animate-pulse rounded bg-slate-200" />
-                <div className="mt-3 h-8 w-32 animate-pulse rounded bg-slate-200" />
+                <div className="h-3 w-24 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
+                <div className="mt-3 h-8 w-32 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
               </div>
             ))}
           </div>
           <div className="card p-5">
-            <div className="h-[260px] animate-pulse rounded bg-slate-100" />
+            <div className="h-[260px] animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
           </div>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="card p-5">
-              <div className="h-[260px] animate-pulse rounded bg-slate-100" />
+              <div className="h-[260px] animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
             </div>
             <div className="card p-5">
-              <div className="h-[260px] animate-pulse rounded bg-slate-100" />
+              <div className="h-[260px] animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
             </div>
           </div>
         </div>
@@ -136,43 +145,43 @@ export function Dashboard() {
           {/* 6 KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="card p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Sales today</p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">{formatMoney(kpis.sales_today, currency)}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Sales today</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{formatMoney(kpis.sales_today, currency)}</p>
             </div>
 
             <div className="card p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Sales this month</p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">{formatMoney(kpis.sales_month, currency)}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Sales this month</p>
+              <p className="shimmer mt-2 text-2xl tabular-nums">{formatMoney(kpis.sales_month, currency)}</p>
             </div>
 
             <div className="card p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Orders this month</p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">{kpis.orders_month ?? 0}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Orders this month</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{kpis.orders_month ?? 0}</p>
             </div>
 
             <div className="card p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Pending orders</p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">{kpis.pending_orders ?? 0}</p>
-              <p className="mt-1 text-xs text-slate-400">Confirmed + Processing</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Pending orders</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{kpis.pending_orders ?? 0}</p>
+              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">Confirmed + Processing</p>
             </div>
 
             <Link
               to="/inventory/low-stock"
-              className={`card block p-5 transition hover:border-slate-300 ${
-                (kpis.low_stock_count ?? 0) > 0 ? 'border-amber-200 bg-amber-50/40' : ''
+              className={`card block p-5 transition hover:border-slate-300 dark:hover:border-slate-700 ${
+                (kpis.low_stock_count ?? 0) > 0 ? 'border-amber-200 dark:border-amber-500/30 bg-amber-50/40 dark:bg-amber-500/15' : ''
               }`}
             >
               <div className="flex items-center justify-between">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Low-stock items
                 </p>
                 {(kpis.low_stock_count ?? 0) > 0 && (
-                  <AlertTriangle className="h-4 w-4 text-amber-600" />
+                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                 )}
               </div>
               <p
                 className={`mt-2 text-2xl font-bold ${
-                  (kpis.low_stock_count ?? 0) > 0 ? 'text-amber-700' : 'text-slate-900'
+                  (kpis.low_stock_count ?? 0) > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-slate-900 dark:text-slate-100'
                 }`}
               >
                 {kpis.low_stock_count ?? 0}
@@ -180,37 +189,39 @@ export function Dashboard() {
             </Link>
 
             <div className="card p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Stock value</p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">{formatMoney(kpis.stock_value)}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Stock value</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{formatMoney(kpis.stock_value, currency)}</p>
             </div>
           </div>
 
           {/* 30-day Sales Trend */}
           <div className="card p-5">
-            <h2 className="mb-4 text-base font-semibold text-slate-900">Sales trend (last 30 days)</h2>
+            <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">Sales trend (last 30 days)</h2>
             {!hasTrendSales ? (
-              <div className="flex h-[260px] items-center justify-center text-sm text-slate-500">
+              <div className="flex h-[260px] items-center justify-center text-sm text-slate-500 dark:text-slate-400">
                 No data yet. Place your first order to see insights.
               </div>
             ) : (
               <div className="h-[260px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trendData} margin={{ top: 8, right: 16, left: 8, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748b' }} minTickGap={24} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: tickFill }} minTickGap={24} />
                     <YAxis
-                      tick={{ fontSize: 11, fill: '#64748b' }}
-                      tickFormatter={(v) => formatShortMoney(v)}
+                      tick={{ fontSize: 11, fill: tickFill }}
+                      tickFormatter={(v) => formatShortMoney(v, currency)}
                       width={56}
                     />
                     <Tooltip
-                      formatter={(val) => [formatMoney(val), 'Sales']}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                      formatter={(val) => [formatMoney(val, currency), 'Sales']}
                       labelFormatter={(label) => `Date: ${label}`}
                     />
                     <Line
                       type="monotone"
                       dataKey="sales"
-                      stroke="#4f46e5"
+                      stroke={isDark ? '#818cf8' : '#4f46e5'}
                       strokeWidth={2}
                       dot={false}
                       activeDot={{ r: 5 }}
@@ -225,25 +236,27 @@ export function Dashboard() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Top Products Bar */}
             <div className="card p-5">
-              <h2 className="mb-4 text-base font-semibold text-slate-900">
+              <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">
                 Top products (last 30 days)
               </h2>
               {topProducts.length === 0 ? (
-                <div className="flex h-[260px] items-center justify-center text-sm text-slate-500">
+                <div className="flex h-[260px] items-center justify-center text-sm text-slate-500 dark:text-slate-400">
                   No data yet. Place your first order to see insights.
                 </div>
               ) : (
                 <div className="h-[260px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={topProducts} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="shortName" tick={{ fontSize: 11, fill: '#64748b' }} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                      <Tooltip
+                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                      <XAxis dataKey="shortName" tick={{ fontSize: 11, fill: tickFill }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: tickFill }} />
+                      <Tooltip cursor={isDark ? { fill: '#1e293b' } : undefined}
+                        contentStyle={tooltipStyle}
+                        labelStyle={tooltipLabelStyle}
                         formatter={(val) => [`${val} units`, 'Sold']}
                         labelFormatter={(_l, payload) => payload?.[0]?.payload?.name || ''}
                       />
-                      <Bar dataKey="units" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="units" fill={isDark ? '#818cf8' : '#4f46e5'} radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -252,9 +265,9 @@ export function Dashboard() {
 
             {/* Orders by Status Donut */}
             <div className="card p-5">
-              <h2 className="mb-4 text-base font-semibold text-slate-900">Orders by status</h2>
+              <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">Orders by status</h2>
               {ordersByStatus.length === 0 ? (
-                <div className="flex h-[260px] items-center justify-center text-sm text-slate-500">
+                <div className="flex h-[260px] items-center justify-center text-sm text-slate-500 dark:text-slate-400">
                   No data yet. Place your first order to see insights.
                 </div>
               ) : (
@@ -278,8 +291,8 @@ export function Dashboard() {
                           />
                         ))}
                       </Pie>
-                      <Tooltip />
-                      <Legend wrapperStyle={{ fontSize: '12px' }} />
+                      <Tooltip contentStyle={tooltipStyle} itemStyle={isDark ? { color: '#f1f5f9' } : undefined} />
+                      <Legend wrapperStyle={{ fontSize: '12px', color: tickFill }} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
@@ -291,15 +304,15 @@ export function Dashboard() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Recent Orders */}
             <div className="card overflow-hidden">
-              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-                <h2 className="text-base font-semibold text-slate-900">Recent orders</h2>
-                <Link to="/orders" className="text-xs font-medium text-indigo-600 hover:text-indigo-500">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Recent orders</h2>
+                <Link to="/orders" className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
                   View all →
                 </Link>
               </div>
               {recentOrders.length === 0 ? (
                 <div className="px-5 py-10 text-center">
-                  <p className="text-sm text-slate-500">No orders yet</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">No orders yet</p>
                   {canOrder && (
                     <Link to="/orders/new" className="btn-primary mt-3">
                       <Plus className="h-4 w-4" />
@@ -308,22 +321,22 @@ export function Dashboard() {
                   )}
                 </div>
               ) : (
-                <div className="divide-y divide-slate-200">
+                <div className="divide-y divide-slate-200 dark:divide-slate-800">
                   {recentOrders.map((o) => (
                     <div key={o.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                       <div className="min-w-0">
                         <Link
                           to={`/orders/${o.id}`}
-                          className="font-semibold text-indigo-600 hover:text-indigo-500"
+                          className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                         >
                           {o.order_no}
                         </Link>
-                        <p className="truncate text-xs text-slate-500">
+                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                           {o.customer_name || 'Walk-in'} · {formatDateTime(o.created_at)}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
-                        <span className="font-semibold text-slate-900">{formatMoney(o.total)}</span>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">{formatMoney(o.total, currency)}</span>
                         <StatusBadge value={o.status} />
                       </div>
                     </div>
@@ -334,33 +347,33 @@ export function Dashboard() {
 
             {/* Low-stock Widget */}
             <div className="card overflow-hidden">
-              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-                <h2 className="text-base font-semibold text-slate-900">Low-stock alerts</h2>
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Low-stock alerts</h2>
                 <Link
                   to="/inventory/low-stock"
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-500"
+                  className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
                   View all →
                 </Link>
               </div>
               {lowStockItems.length === 0 ? (
-                <div className="px-5 py-10 text-center text-sm text-slate-500">
+                <div className="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                   All products are sufficiently stocked
                 </div>
               ) : (
-                <div className="divide-y divide-slate-200">
+                <div className="divide-y divide-slate-200 dark:divide-slate-800">
                   {lowStockItems.map((p) => (
                     <div key={p.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                       <div className="min-w-0">
                         <Link
                           to={`/products/${p.id}`}
-                          className="block truncate font-semibold text-slate-900 hover:text-indigo-600"
+                          className="block truncate font-semibold text-slate-900 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400"
                         >
                           {p.name}
                         </Link>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           Stock:{' '}
-                          <span className={`font-semibold ${p.on_hand <= 0 ? 'text-red-600' : 'text-amber-600'}`}>
+                          <span className={`font-semibold ${p.on_hand <= 0 ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}`}>
                             {p.on_hand}
                           </span>{' '}
                           / {p.reorder_level}

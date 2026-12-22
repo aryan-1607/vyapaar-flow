@@ -11,7 +11,7 @@ export function Spinner({ fullScreen = false, size = 'md', className = '', title
 
   return (
     <Loader2
-      className={`animate-spin text-indigo-600 ${sizeClass} ${className}`}
+      className={`animate-spin text-indigo-600 dark:text-indigo-400 ${sizeClass} ${className}`}
       aria-label="Loading"
     />
   );

@@ -19,6 +19,7 @@ const adjustSchema = Joi.object({
 const movementsSchema = Joi.object({
   productId: Joi.string().guid().lowercase(),
   type: Joi.string().valid('PURCHASE_IN', 'SALE_OUT', 'ADJUSTMENT', 'RETURN_IN', 'RETURN_OUT', 'TRANSFER', 'DAMAGE'),
+  search: Joi.string().trim().allow(''),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(100).default(20),
 });

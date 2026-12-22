@@ -200,10 +200,18 @@ exports.login = async ({ email, password }, userAgent = null) => {
     [email]
   );
   const u = rows[0];
-  const ok = u && u.password_hash ? await bcrypt.compare(password, u.password_hash) : false;
-  if (!u || !ok) {
-    if (!u || !u.password_hash) await bcrypt.compare(password, DUMMY_HASH);
+  if (!u) {
+    await bcrypt.compare(password, DUMMY_HASH);
+    throw new ApiError(404, 'Email is not registered yet. Please create an account first.', 'EMAIL_NOT_REGISTERED');
+  }
+  const ok = u.password_hash ? await bcrypt.compare(password, u.password_hash) : false;
+  if (!ok) {
+    if (!u.password_hash) await bcrypt.compare(password, DUMMY_HASH);
     throw new ApiError(401, 'Invalid email or password', 'INVALID_CREDENTIALS');
+  }
+  // TEST=false: hide/block demo test companies from being fetched or logged into
+  if (!env.testMode && String(u.tenant_slug || '').startsWith('vf-test-')) {
+    throw new ApiError(403, 'Test demo companies are disabled (set TEST=true in .env to enable).', 'TEST_MODE_DISABLED');
   }
   if (!u.is_active) throw new ApiError(403, 'Your account is deactivated', 'USER_INACTIVE');
   if (u.tenant_status !== 'active') throw new ApiError(403, 'Organization is suspended', 'TENANT_INACTIVE');
@@ -478,7 +486,7 @@ exports.me = async (tenantId, userId) => {
   const { rows } = await query(
     `SELECT u.id, u.tenant_id, u.name, u.email, u.pending_email, u.role,
             u.phone, u.phone_verified, u.email_verified, u.job_title, u.bio,
-            u.avatar_url, u.must_change_password, u.updated_at,
+            u.avatar_url, u.must_change_password, u.theme, u.updated_at,
             (u.password_hash IS NOT NULL) AS has_password,
             t.name AS tenant_name, t.plan,
             t.legal_name, t.industry, t.business_size, t.country, t.state, t.city,
@@ -518,6 +526,7 @@ exports.me = async (tenantId, userId) => {
     jobTitle: r.job_title || '',
     bio: r.bio || '',
     avatarUrl,
+    theme: r.theme === 'dark' ? 'dark' : 'light',
     hasPassword: r.has_password,
     linkedProviders: r.linked_providers || [],
     tenantName: r.tenant_name,
@@ -581,6 +590,7 @@ exports.updateProfile = async (tenantId, userId, role, data) => {
       phone: 'phone',
       jobTitle: 'job_title',
       bio: 'bio',
+      theme: 'theme',
     };
     const sets = [];
     const params = [];
@@ -670,15 +680,18 @@ exports.changePassword = async (tenantId, userId, { currentPassword, newPassword
   };
 };
 
-// N4: Forgot password — always succeeds generically to avoid email enumeration
+// N4: Forgot password — verify user exists and send reset link
 exports.forgotPassword = async ({ email }) => {
   const { rows } = await query(
     'SELECT id, name, email, is_active FROM users WHERE lower(email) = $1',
     [email]
   );
   const user = rows[0];
-  if (!user || !user.is_active) {
-    return { sent: true };
+  if (!user) {
+    throw new ApiError(404, 'Email is not registered yet. Please create an account first.', 'EMAIL_NOT_REGISTERED');
+  }
+  if (!user.is_active) {
+    throw new ApiError(403, 'Your account is deactivated. Please contact your admin.', 'USER_INACTIVE');
   }
 
   const rawToken = crypto.randomBytes(32).toString('hex');
@@ -696,6 +709,9 @@ exports.forgotPassword = async ({ email }) => {
   );
 
   const resetUrl = `${env.frontendUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
+  if (env.nodeEnv === 'development') {
+    console.log(`[DEV] Password reset link for ${user.email}: ${resetUrl}`);
+  }
   try {
     await sendPasswordResetEmail(user.email, resetUrl, user.name);
   } catch (err) {

@@ -3,17 +3,21 @@ const asyncHandler = require('../../utils/asyncHandler');
 const env = require('../../config/env');
 const ApiError = require('../../utils/ApiError');
 const { parseCookies, serializeCookie, appendSetCookie } = require('../../utils/cookies');
+const { getTestAccountDirectory } = require('../../utils/testSeedLoader');
 const service = require('./service');
 
 const REFRESH_COOKIE = 'vf_refresh';
 const OAUTH_NONCE_COOKIE = 'vf_oauth_nonce';
+const COOKIE_SECURE =
+  env.nodeEnv === 'production' &&
+  (env.apiUrl.startsWith('https://') || env.frontendUrl.startsWith('https://'));
 
 function setRefreshCookie(res, refreshToken) {
   appendSetCookie(
     res,
     serializeCookie(REFRESH_COOKIE, refreshToken, {
       httpOnly: true,
-      secure: env.nodeEnv === 'production',
+      secure: COOKIE_SECURE,
       sameSite: 'Lax',
       path: '/api/v1/auth',
       maxAge: env.refreshTokenDays * 24 * 60 * 60,
@@ -26,7 +30,7 @@ function clearRefreshCookie(res) {
     res,
     serializeCookie(REFRESH_COOKIE, '', {
       httpOnly: true,
-      secure: env.nodeEnv === 'production',
+      secure: COOKIE_SECURE,
       sameSite: 'Lax',
       path: '/api/v1/auth',
       maxAge: 0,
@@ -81,12 +85,11 @@ exports.logoutAll = asyncHandler(async (req, res) => {
 
 exports.forgotPassword = asyncHandler(async (req, res) => {
   await service.forgotPassword(req.body);
-  // Generic response to prevent email enumeration
   res.json({
     success: true,
     data: {
       sent: true,
-      message: 'If an account exists for that email, a password reset link has been sent.',
+      message: 'We have sent a password reset link to your email.',
     },
   });
 });
@@ -101,6 +104,14 @@ exports.oauthProviders = asyncHandler(async (_req, res) => {
   res.json({ success: true, data: service.getOAuthProviders() });
 });
 
+exports.testAccounts = asyncHandler(async (_req, res) => {
+  const dir = getTestAccountDirectory();
+  if (!dir) {
+    throw new ApiError(404, 'Test mode is disabled', 'NOT_FOUND');
+  }
+  res.json({ success: true, data: dir });
+});
+
 exports.oauthStart = asyncHandler(async (req, res) => {
   const { provider } = req.params;
   if (provider !== 'google') {
@@ -111,7 +122,7 @@ exports.oauthStart = asyncHandler(async (req, res) => {
     res,
     serializeCookie(OAUTH_NONCE_COOKIE, nonce, {
       httpOnly: true,
-      secure: env.nodeEnv === 'production',
+      secure: COOKIE_SECURE,
       sameSite: 'Lax',
       path: '/api/v1/auth/oauth',
       maxAge: 600,
@@ -131,7 +142,7 @@ exports.oauthCallback = asyncHandler(async (req, res) => {
     res,
     serializeCookie(OAUTH_NONCE_COOKIE, '', {
       httpOnly: true,
-      secure: env.nodeEnv === 'production',
+      secure: COOKIE_SECURE,
       sameSite: 'Lax',
       path: '/api/v1/auth/oauth',
       maxAge: 0,
@@ -153,7 +164,8 @@ exports.oauthCallback = asyncHandler(async (req, res) => {
     });
     setRefreshCookie(res, data.refreshToken);
     return res.redirect(`${env.frontendUrl}/oauth/callback#token=${encodeURIComponent(data.token)}`);
-  } catch {
+  } catch (err) {
+    console.error('[OAuth callback error]', err?.message || err);
     // F16: Generic error on callback redirect
     return res.redirect(`${env.frontendUrl}/oauth/callback#error=${encodeURIComponent('Google sign-in failed. Please try again.')}`);
   }

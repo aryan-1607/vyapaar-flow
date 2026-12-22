@@ -29,8 +29,34 @@ exports.list = async (tenantId, { search, status, lowStock, page, limit }) => {
   }
   if (lowStock) where += ' AND on_hand <= reorder_level';
   if (search) {
-    params.push(likePattern(search));
-    where += ` AND (name ILIKE $${params.length} ESCAPE '\\' OR sku ILIKE $${params.length} ESCAPE '\\')`;
+    const cleaned = String(search).trim();
+    const numericCandidate = cleaned.replace(/[₹$€£,\s]/g, '');
+    const isNum = /^-?\d+(\.\d+)?$/.test(numericCandidate);
+
+    params.push(likePattern(cleaned));
+    const pIdx = params.length;
+
+    const stockLabelExpr = `CASE WHEN on_hand <= 0 THEN 'Out of stock' WHEN on_hand <= reorder_level THEN 'Low stock' ELSE 'In stock' END`;
+    const conditions = [
+      `name ILIKE $${pIdx} ESCAPE '\\'`,
+      `sku ILIKE $${pIdx} ESCAPE '\\'`,
+      `sell_price::text ILIKE $${pIdx} ESCAPE '\\'`,
+      `on_hand::text ILIKE $${pIdx} ESCAPE '\\'`,
+      `(on_hand::text || ' ' || unit) ILIKE $${pIdx} ESCAPE '\\'`,
+      `${stockLabelExpr} ILIKE $${pIdx} ESCAPE '\\'`,
+      `status ILIKE $${pIdx} ESCAPE '\\'`,
+    ];
+
+    if (isNum) {
+      const numVal = Number(numericCandidate);
+      if (Number.isFinite(numVal) && Math.abs(numVal) <= 100000000) {
+        params.push(numVal);
+        const nIdx = params.length;
+        conditions.push(`sell_price = $${nIdx}`, `on_hand = $${nIdx}`);
+      }
+    }
+
+    where += ` AND (${conditions.join(' OR ')})`;
   }
   const total = (await query(`SELECT count(*)::int AS n FROM products WHERE ${where}`, params)).rows[0].n;
   params.push(limit, (page - 1) * limit);

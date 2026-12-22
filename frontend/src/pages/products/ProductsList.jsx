@@ -46,6 +46,16 @@ export function ProductsList() {
     placeholderData: keepPreviousData,
   });
 
+  // Reset out-of-range page after archiving the last item on a later page
+  useEffect(() => {
+    if (data && page > 1) {
+      const totalPages = Math.max(1, Math.ceil((data.total || 0) / (data.limit || 20)));
+      if (page > totalPages) setPage(totalPages);
+    }
+  }, [data, page]);
+
+  const hasFilters = Boolean(debouncedSearch || status !== 'active' || lowStock);
+
   const archiveMutation = useMutation({
     mutationFn: (id) => productsApi.archive(id),
     onSuccess: (_res, id) => {
@@ -53,7 +63,9 @@ export function ProductsList() {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['product', id] });
       queryClient.invalidateQueries({ queryKey: ['low-stock'] });
+      queryClient.invalidateQueries({ queryKey: ['inventory-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['ai-reorder'] });
       setArchiveTarget(null);
     },
     onError: (err) => {
@@ -66,7 +78,7 @@ export function ProductsList() {
       key: 'name',
       header: 'Name',
       render: (row) => (
-        <Link to={`/products/${row.id}`} className="font-semibold text-indigo-600 hover:text-indigo-500">
+        <Link to={`/products/${row.id}`} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
           {row.name}
         </Link>
       ),
@@ -80,7 +92,7 @@ export function ProductsList() {
     {
       key: 'on_hand',
       header: 'On hand',
-      render: (row) => <span className="font-semibold text-slate-900">{row.on_hand} {row.unit}</span>,
+      render: (row) => <span className="font-semibold text-slate-900 dark:text-slate-100">{row.on_hand} {row.unit}</span>,
     },
     {
       key: 'stock',
@@ -102,7 +114,7 @@ export function ProductsList() {
               <div className="flex items-center gap-2">
                 <Link
                   to={`/products/${row.id}/edit`}
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-500"
+                  className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
                   Edit
                 </Link>
@@ -110,7 +122,7 @@ export function ProductsList() {
                   <button
                     type="button"
                     onClick={() => setArchiveTarget(row)}
-                    className="text-xs font-medium text-red-600 hover:text-red-500"
+                    className="text-xs font-medium text-red-600 dark:text-red-400 hover:text-red-500"
                   >
                     Archive
                   </button>
@@ -139,7 +151,7 @@ export function ProductsList() {
 
       <div className="card mb-4 flex flex-wrap items-center gap-3 p-3.5">
         <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
           <input
             type="text"
             value={search}
@@ -147,7 +159,7 @@ export function ProductsList() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by name or SKU..."
+            placeholder="Search by name, SKU, price, on hand, stock, or status..."
             className="input pl-9"
           />
         </div>
@@ -166,7 +178,7 @@ export function ProductsList() {
           <option value="all">All</option>
         </select>
 
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
           <input
             type="checkbox"
             checked={lowStock}
@@ -174,7 +186,7 @@ export function ProductsList() {
               setLowStock(e.target.checked);
               setPage(1);
             }}
-            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-500"
           />
           Low stock only
         </label>
@@ -185,14 +197,14 @@ export function ProductsList() {
         rows={data?.items || []}
         loading={isLoading}
         error={error}
-        emptyMessage="No products yet. Add your first product."
+        emptyMessage={hasFilters ? 'No matching products found.' : 'No products yet. Add your first product.'}
         emptyAction={
-          canWrite && (
+          !hasFilters && canWrite ? (
             <Link to="/products/new" className="btn-primary">
               <Plus className="h-4 w-4" />
               Add product
             </Link>
-          )
+          ) : null
         }
         onRowClick={(row) => navigate(`/products/${row.id}`)}
         pagination={

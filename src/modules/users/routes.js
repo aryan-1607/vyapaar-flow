@@ -113,11 +113,14 @@ router.post('/invites/accept', validate(acceptInviteSchema), asyncHandler(async 
 
   const refresh = await issueRefreshToken(user.id, user.tenant_id, req.headers['user-agent']);
   const { serializeCookie, appendSetCookie } = require('../../utils/cookies');
+  const isSecure =
+    env.nodeEnv === 'production' &&
+    (env.apiUrl.startsWith('https://') || env.frontendUrl.startsWith('https://'));
   appendSetCookie(
     res,
     serializeCookie('vf_refresh', refresh.refreshToken, {
       httpOnly: true,
-      secure: env.nodeEnv === 'production',
+      secure: isSecure,
       sameSite: 'Lax',
       path: '/api/v1/auth',
       maxAge: env.refreshTokenDays * 24 * 60 * 60,

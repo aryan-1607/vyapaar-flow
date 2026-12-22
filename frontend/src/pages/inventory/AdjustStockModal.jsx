@@ -45,7 +45,9 @@ export function AdjustStockModal({ open, onClose, product }) {
       queryClient.invalidateQueries({ queryKey: ['product', product.id] });
       queryClient.invalidateQueries({ queryKey: ['movements'] });
       queryClient.invalidateQueries({ queryKey: ['low-stock'] });
+      queryClient.invalidateQueries({ queryKey: ['inventory-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['ai-reorder'] });
       onClose();
     },
     onError: (err) => {
@@ -100,15 +102,15 @@ export function AdjustStockModal({ open, onClose, product }) {
           })}
         />
 
-        <div className="rounded-lg bg-slate-50 px-3.5 py-2.5 text-sm">
-          <span className="text-slate-600">Preview: </span>
-          <span className="font-medium text-slate-900">Current {currentOnHand}</span>
-          <span className="mx-1.5 text-slate-400">→</span>
-          <span className={`font-semibold ${projected < 0 ? 'text-red-600' : 'text-slate-900'}`}>
+        <div className="rounded-lg bg-slate-50 dark:bg-slate-800/50 px-3.5 py-2.5 text-sm">
+          <span className="text-slate-600 dark:text-slate-400">Preview: </span>
+          <span className="font-medium text-slate-900 dark:text-slate-100">Current {currentOnHand}</span>
+          <span className="mx-1.5 text-slate-400 dark:text-slate-500">→</span>
+          <span className={`font-semibold ${projected < 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-slate-100'}`}>
             After {projected}
           </span>
           {projected < 0 && (
-            <p className="mt-1 text-xs text-red-600">Stock cannot go below 0.</p>
+            <p className="mt-1 text-xs text-red-600 dark:text-red-400">Stock cannot go below 0.</p>
           )}
         </div>
 
@@ -132,7 +134,11 @@ export function AdjustStockModal({ open, onClose, product }) {
           >
             Cancel
           </button>
-          <button type="submit" className="btn-primary" disabled={mutation.isPending}>
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={mutation.isPending || (hasValidNum && projected < 0)}
+          >
             {mutation.isPending ? 'Saving...' : 'Save adjustment'}
           </button>
         </div>

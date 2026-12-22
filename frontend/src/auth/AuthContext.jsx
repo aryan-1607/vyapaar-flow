@@ -1,8 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { authApi } from '../api/endpoints';
-import { clearToken, setToken, setUnauthorizedHandler } from '../api/client';
+import {
+  clearToken,
+  getToken,
+  setToken,
+  setUnauthorizedHandler,
+  silentRefresh,
+} from '../api/client';
 
 const AuthContext = createContext(null);
 
@@ -10,9 +16,12 @@ export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Monotonic epoch prevents any stale background refresh from wiping/overwriting a newer login/signup/OAuth session
+  const authEpochRef = useRef(0);
 
   const clearLocalSession = useCallback(
     ({ expired = false } = {}) => {
+      authEpochRef.current += 1;
       clearToken();
       setUser(null);
       queryClient.clear();
@@ -42,29 +51,38 @@ export function AuthProvider({ children }) {
     return () => setUnauthorizedHandler(null);
   }, [clearLocalSession]);
 
-  // F8: Silent session restore via httpOnly refresh cookie on page load
+  // F8: Silent session restore via httpOnly refresh cookie on initial page load.
+  // Skips /oauth/callback (which already receives a fresh #token=...) and shares
+  // a single-flight refresh promise so React StrictMode never double-rotates the cookie.
   useEffect(() => {
     let cancelled = false;
+    const myEpoch = authEpochRef.current;
 
-    authApi
-      .refresh()
-      .then((res) => {
-        if (cancelled) return null;
-        if (!res?.token) throw new Error('No token');
-        setToken(res.token);
+    if (window.location.pathname === '/oauth/callback' || getToken()) {
+      setLoading(false);
+      return undefined;
+    }
+
+    silentRefresh()
+      .then(() => {
+        if (cancelled || authEpochRef.current !== myEpoch) return null;
         return authApi.me();
       })
       .then((me) => {
-        if (!cancelled && me) setUser(me);
+        if (!cancelled && authEpochRef.current === myEpoch && me) {
+          setUser(me);
+        }
       })
       .catch(() => {
-        if (!cancelled) {
-          clearToken();
+        // NEVER clear token/user if a newer login/signup/OAuth session already started
+        if (!cancelled && authEpochRef.current === myEpoch && !getToken()) {
           setUser(null);
         }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && authEpochRef.current === myEpoch) {
+          setLoading(false);
+        }
       });
 
     return () => {
@@ -72,36 +90,55 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = useCallback(async (credentials) => {
-    const res = await authApi.login(credentials);
-    setToken(res.token);
-    const me = await authApi.me();
-    setUser(me);
-    return me;
-  }, []);
-
-  const signup = useCallback(async (payload) => {
-    const res = await authApi.signup(payload);
-    setToken(res.token);
-    const me = await authApi.me();
-    setUser(me);
-    return me;
-  }, []);
-
-  const loginWithToken = useCallback(async (token) => {
+  const establishSession = useCallback(async (token) => {
+    authEpochRef.current += 1;
+    const myEpoch = authEpochRef.current;
     setToken(token);
-    const me = await authApi.me();
-    setUser(me);
-    return me;
+    try {
+      const me = await authApi.me();
+      if (authEpochRef.current === myEpoch) {
+        setUser(me);
+        setLoading(false);
+      }
+      return me;
+    } catch (err) {
+      if (authEpochRef.current === myEpoch) {
+        clearToken();
+        setUser(null);
+        setLoading(false);
+      }
+      throw err;
+    }
   }, []);
 
-  const devOAuthLogin = useCallback(async (payload) => {
-    const res = await authApi.devOAuth(payload);
-    setToken(res.token);
-    const me = await authApi.me();
-    setUser(me);
-    return me;
-  }, []);
+  const login = useCallback(
+    async (credentials) => {
+      const res = await authApi.login(credentials);
+      return establishSession(res.token);
+    },
+    [establishSession]
+  );
+
+  const signup = useCallback(
+    async (payload) => {
+      const res = await authApi.signup(payload);
+      return establishSession(res.token);
+    },
+    [establishSession]
+  );
+
+  const loginWithToken = useCallback(
+    async (token) => establishSession(token),
+    [establishSession]
+  );
+
+  const devOAuthLogin = useCallback(
+    async (payload) => {
+      const res = await authApi.devOAuth(payload);
+      return establishSession(res.token);
+    },
+    [establishSession]
+  );
 
   const refreshUser = useCallback(async () => {
     const me = await authApi.me();

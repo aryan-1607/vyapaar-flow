@@ -84,7 +84,7 @@ export function ProductForm() {
 
   if (isEdit && loadError) {
     return (
-      <div className="card border-red-200 bg-red-50 p-6 text-sm text-red-700">
+      <div className="card border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 p-6 text-sm text-red-700 dark:text-red-300">
         {getErrorMessage(loadError)}
       </div>
     );
@@ -265,7 +265,7 @@ export function ProductForm() {
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end gap-2 border-t border-slate-200 pt-4">
+        <div className="mt-6 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800 pt-4">
           <button
             type="button"
             className="btn-secondary"

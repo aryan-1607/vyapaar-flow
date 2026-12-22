@@ -43,18 +43,18 @@ export function Modal({ open, onClose, title, children, width = 'md' }) {
     >
       <div
         ref={panelRef}
-        className={`w-full ${WIDTH_MAP[width] || WIDTH_MAP.md} max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-xl`}
+        className={`w-full ${WIDTH_MAP[width] || WIDTH_MAP.md} max-h-[90vh] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 id="modal-title" className="text-base font-semibold text-slate-900">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-4">
+          <h2 id="modal-title" className="text-base font-semibold text-slate-900 dark:text-slate-100">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1 text-slate-400 dark:text-slate-500 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-400"
           >
             <X className="h-5 w-5" />
           </button>

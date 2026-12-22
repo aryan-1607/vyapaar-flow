@@ -19,13 +19,13 @@ export class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+        <div className="flex min-h-screen items-center justify-center p-6">
           <div className="card max-w-md p-6 text-center shadow-md">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 dark:bg-red-500/15 text-red-600 dark:text-red-400">
               <AlertTriangle className="h-6 w-6" />
             </div>
-            <h1 className="text-lg font-bold text-slate-900">Something went wrong</h1>
-            <p className="mt-1.5 text-sm text-slate-500">
+            <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">Something went wrong</h1>
+            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
               An unexpected error occurred while displaying this page. Reloading usually fixes it.
             </p>
             <button

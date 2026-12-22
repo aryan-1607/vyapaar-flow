@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, MailPlus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
+import { Copy, MailPlus, RefreshCw, Search, Trash2, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usersApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
@@ -29,6 +29,7 @@ export function Team() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [lastInviteLink, setLastInviteLink] = useState('');
   const [confirmRemove, setConfirmRemove] = useState(null);
+  const [search, setSearch] = useState('');
 
   const isOwner = user?.role === 'owner';
 
@@ -141,17 +142,33 @@ export function Team() {
 
   const activeOwnerCount = (users || []).filter((u) => u.role === 'owner' && u.is_active).length;
 
+  const filteredUsers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return users || [];
+    return (users || []).filter((r) => {
+      const statusLabel = r.is_active ? 'active' : 'inactive';
+      return (
+        String(r.name || '').toLowerCase().includes(q) ||
+        String(r.email || '').toLowerCase().includes(q) ||
+        String(r.role || '').toLowerCase().includes(q) ||
+        statusLabel.includes(q) ||
+        formatDate(r.created_at).toLowerCase().includes(q) ||
+        (r.last_login_at ? formatDateTime(r.last_login_at).toLowerCase().includes(q) : 'never'.includes(q))
+      );
+    });
+  }, [users, search]);
+
   const columns = [
     {
       key: 'name',
       header: 'Member',
       render: (r) => (
         <div>
-          <p className="font-medium text-slate-900">
+          <p className="font-medium text-slate-900 dark:text-slate-100">
             {r.name}
-            {r.id === user?.id && <span className="ml-1.5 text-xs text-slate-400">(you)</span>}
+            {r.id === user?.id && <span className="ml-1.5 text-xs text-slate-400 dark:text-slate-500">(you)</span>}
           </p>
-          <p className="text-xs text-slate-500">{r.email}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{r.email}</p>
         </div>
       ),
     },
@@ -170,7 +187,7 @@ export function Team() {
             disabled={roleMutation.isPending}
             onChange={(e) => roleMutation.mutate({ id: r.id, role: e.target.value })}
             aria-label={`Change role for ${r.name}`}
-            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+            className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 focus:border-indigo-500 focus:outline-none"
           >
             {isOwner && <option value="owner">Owner</option>}
             {isOwner && <option value="admin">Admin</option>}
@@ -194,7 +211,7 @@ export function Team() {
     {
       key: 'last_login_at',
       header: 'Last login',
-      render: (r) => (r.last_login_at ? formatDateTime(r.last_login_at) : <span className="text-slate-400">Never</span>),
+      render: (r) => (r.last_login_at ? formatDateTime(r.last_login_at) : <span className="text-slate-400 dark:text-slate-500">Never</span>),
     },
     { key: 'created_at', header: 'Joined', render: (r) => formatDate(r.created_at) },
     {
@@ -205,7 +222,7 @@ export function Team() {
         const isSelf = r.id === user?.id;
         const isLastOwner = r.role === 'owner' && activeOwnerCount <= 1;
         const locked = isSelf || isLastOwner || (!isOwner && (r.role === 'owner' || r.role === 'admin'));
-        if (locked) return <span className="text-xs text-slate-400">—</span>;
+        if (locked) return <span className="text-xs text-slate-400 dark:text-slate-500">—</span>;
         return (
           <div className="flex items-center gap-2">
             <button
@@ -220,7 +237,7 @@ export function Team() {
               type="button"
               onClick={() => setConfirmRemove(r)}
               aria-label={`Remove ${r.name}`}
-              className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+              className="rounded-md p-1.5 text-slate-400 dark:text-slate-500 hover:bg-red-50 dark:hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -264,23 +281,36 @@ export function Team() {
         }
       />
 
+      <div className="card p-3.5">
+        <div className="relative max-w-md">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, email, role, status, or date..."
+            className="input pl-9"
+          />
+        </div>
+      </div>
+
       <DataTable
         columns={columns}
-        rows={users || []}
+        rows={filteredUsers}
         loading={isLoading}
         error={error}
-        emptyMessage="No team members yet."
+        emptyMessage={search.trim() ? 'No matching team members found.' : 'No team members yet.'}
       />
 
       {/* Pending Invitations */}
       {invites?.length > 0 && (
         <div className="card overflow-hidden">
-          <div className="border-b border-slate-200 px-5 py-3.5">
-            <h2 className="text-sm font-semibold text-slate-900">Pending Invitations</h2>
+          <div className="border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Pending Invitations</h2>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-2.5">Email</th>
                   <th className="px-4 py-2.5">Role</th>
@@ -288,14 +318,14 @@ export function Team() {
                   <th className="px-4 py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
                 {invites.map((inv) => (
                   <tr key={inv.id}>
-                    <td className="px-4 py-3 font-medium text-slate-900">{inv.email}</td>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">{inv.email}</td>
                     <td className="px-4 py-3">
                       <StatusBadge value={inv.role} />
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">{formatDate(inv.expires_at)}</td>
+                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{formatDate(inv.expires_at)}</td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-2">
                         <button
@@ -309,7 +339,7 @@ export function Team() {
                         <button
                           type="button"
                           onClick={() => revokeInviteMutation.mutate(inv.id)}
-                          className="btn-secondary px-2.5 py-1 text-xs text-red-600 hover:bg-red-50"
+                          className="btn-secondary px-2.5 py-1 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15"
                         >
                           Revoke
                         </button>
@@ -325,12 +355,12 @@ export function Team() {
 
       {/* Role Reference */}
       <div className="card p-5">
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
           Role Permissions Guide
         </h3>
-        <div className="grid grid-cols-1 gap-2 text-xs text-slate-600 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 text-xs text-slate-600 dark:text-slate-400 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(ROLE_DESCRIPTIONS).map(([role, desc]) => (
-            <div key={role} className="flex items-start gap-2 rounded-lg bg-slate-50 p-2.5">
+            <div key={role} className="flex items-start gap-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 p-2.5">
               <StatusBadge value={role} />
               <span>{desc.split(': ')[1]}</span>
             </div>
@@ -345,13 +375,13 @@ export function Team() {
         title="Invite team member"
         width="sm"
       >
-        <p className="mb-4 text-xs text-slate-500">
+        <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
           They will receive a secure link to create their own password and join your workspace.
         </p>
 
         {lastInviteLink && (
-          <div className="mb-4 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-xs">
-            <p className="font-semibold text-indigo-900">Shareable invite link</p>
+          <div className="mb-4 rounded-lg border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/15 p-3 text-xs">
+            <p className="font-semibold text-indigo-900 dark:text-indigo-200">Shareable invite link</p>
             <div className="mt-1.5 flex items-center gap-2">
               <input type="text" readOnly value={lastInviteLink} className="input flex-1 py-1 text-xs" />
               <button
@@ -418,7 +448,7 @@ export function Team() {
         title="Add team member directly"
         width="sm"
       >
-        <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+        <p className="mb-4 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/15 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
           Direct accounts are marked verified by default and prompted to change their temporary password after logging in.
         </p>
         <form

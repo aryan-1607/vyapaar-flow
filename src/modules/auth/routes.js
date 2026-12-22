@@ -62,6 +62,7 @@ router.post('/forgot-password', resetLimiter, validate(v.forgotPassword), c.forg
 router.post('/reset-password', resetLimiter, validate(v.resetPassword), c.resetPassword);
 
 router.get('/oauth/providers', c.oauthProviders);
+router.get('/test-accounts', c.testAccounts);
 router.post('/oauth/dev', loginIpLimiter, validate(v.devOAuth), c.devOAuth);
 router.get('/oauth/:provider', c.oauthStart);
 router.get('/oauth/:provider/callback', c.oauthCallback);

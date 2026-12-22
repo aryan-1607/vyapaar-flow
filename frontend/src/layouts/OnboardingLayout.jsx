@@ -24,22 +24,22 @@ export function OnboardingLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-100">
+    <div className="min-h-screen">
       {/* Top Bar */}
-      <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur-sm">
+      <header className="border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
               <Boxes className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-bold text-slate-900">VyaparFlow</p>
-              <p className="text-[11px] text-slate-500">Workspace Setup</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">VyaparFlow</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Workspace Setup</p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden text-xs text-slate-500 sm:inline">{user?.email}</span>
+            <span className="hidden text-xs text-slate-500 dark:text-slate-400 sm:inline">{user?.email}</span>
             <button
               type="button"
               onClick={handleLogout}
@@ -67,15 +67,15 @@ export function OnboardingLayout() {
                         done
                           ? 'bg-emerald-600 text-white'
                           : active
-                          ? 'bg-indigo-600 text-white ring-4 ring-indigo-100'
-                          : 'border border-slate-300 bg-white text-slate-500'
+                          ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 dark:ring-indigo-500/30'
+                          : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       {done ? <Check className="h-4 w-4" /> : step.number}
                     </span>
                     <span
                       className={`hidden text-sm font-medium sm:inline ${
-                        active ? 'text-slate-900' : done ? 'text-emerald-700' : 'text-slate-400'
+                        active ? 'text-slate-900 dark:text-slate-100' : done ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
                       {step.label}
@@ -84,7 +84,7 @@ export function OnboardingLayout() {
                   {idx < STEPS.length - 1 && (
                     <div
                       className={`mx-3 h-0.5 flex-1 rounded ${
-                        done ? 'bg-emerald-500' : 'bg-slate-200'
+                        done ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
                       }`}
                     />
                   )}
