@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Boxes } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import BrandLogo from '../../components/BrandLogo';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { LoginForm } from './Login';
@@ -30,9 +31,7 @@ const PANEL_COPY = {
 function Brand() {
   return (
     <div className="auth-brand">
-      <span className="auth-brand-mark" aria-hidden="true">
-        <Boxes />
-      </span>
+      <BrandLogo className="h-9 w-9 shrink-0" rounded="rounded-lg" />
       <span className="auth-brand-name">VyaparFlow</span>
     </div>
   );

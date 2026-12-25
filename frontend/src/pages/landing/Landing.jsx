@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import BrandLogo from '../../components/BrandLogo';
 import {
   ArrowRight,
   Bot,
@@ -170,9 +171,7 @@ export function Landing() {
             to="/"
             className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#B8382B] text-[#FFFBF3]">
-              <Boxes className="h-5 w-5" aria-hidden="true" />
-            </span>
+            <BrandLogo className="h-9 w-9" rounded="rounded-lg" />
             <span className="font-display text-xl font-bold tracking-[-0.02em] text-vfl-ink">
               VyaparFlow
             </span>
@@ -553,9 +552,7 @@ export function Landing() {
       <footer className="relative z-10 border-t border-vfl-ink/10 bg-vfl-inset py-10 text-vfl-ink">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-5 sm:flex-row sm:items-center sm:px-8">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#B8382B] text-[#FFFBF3]">
-              <Boxes className="h-4 w-4" aria-hidden="true" />
-            </span>
+            <BrandLogo className="h-8 w-8" rounded="rounded-lg" />
             <span className="font-sans text-base font-bold text-vfl-ink">VyaparFlow</span>
           </div>
           <nav className="flex flex-wrap items-center gap-6 text-sm font-bold text-vfl-ink/72" aria-label="Footer">

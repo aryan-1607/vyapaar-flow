@@ -1,5 +1,6 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Boxes, Check, LogOut } from 'lucide-react';
+import { Check, LogOut } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../auth/AuthContext';
 
 const STEPS = [
@@ -29,9 +30,7 @@ export function OnboardingLayout() {
       <header className="border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
-              <Boxes className="h-5 w-5" />
-            </div>
+            <BrandLogo className="h-9 w-9 shadow-xs" rounded="rounded-lg" />
             <div>
               <p className="text-sm font-bold text-slate-900 dark:text-slate-100">VyaparFlow</p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">Workspace Setup</p>

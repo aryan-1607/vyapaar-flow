@@ -1,4 +1,5 @@
-import { Boxes, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 export function LoadingPage({
   title = 'Preparing your workspace',
@@ -20,9 +21,7 @@ export function LoadingPage({
         <div className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center">
           <span className="absolute inset-0 animate-ping rounded-2xl bg-indigo-400/20" />
           <span className="absolute -inset-1 animate-spin rounded-2xl border-2 border-indigo-600/20 border-t-indigo-600 [animation-duration:1.6s]" />
-          <div className="relative flex h-14 w-14 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md">
-            <Boxes className="h-7 w-7" />
-          </div>
+          <BrandLogo className="relative h-14 w-14 shadow-md" rounded="rounded-xl" />
         </div>
 
         <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">VyaparFlow</p>
