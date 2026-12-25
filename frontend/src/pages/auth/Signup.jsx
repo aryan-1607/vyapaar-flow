@@ -79,7 +79,7 @@ export function SignupForm({ interactive = true }) {
           label="Full Name"
           type="text"
           autoComplete="name"
-          placeholder="e.g. Aryan Sharma"
+          placeholder="e.g. Rahul Verma"
           icon={UserRound}
           error={errors.ownerName?.message}
           {...register('ownerName', {
