@@ -30,15 +30,15 @@ Orders, inventory, customers, invoices, and an LLM-powered business assistant in
 
 | Landing Page (Light / Dark) | Dashboard & KPIs |
 |---|---|
-| ![Landing Page](docs/screenshots/landing.png) | ![Dashboard](docs/screenshots/dashboard.png) |
+| ![Landing Page](docs/screenshots/landing.jpg) | ![Dashboard](docs/screenshots/dashboard.jpg) |
 
 | AI Assistant (Streaming + Tool Calls) | AI Insights & Demand Forecasting |
 |---|---|
-| ![AI Chat](docs/screenshots/ai-chat.png) | ![AI Insights](docs/screenshots/ai-insights.png) |
+| ![AI Chat](docs/screenshots/ai-chat.jpg) | ![AI Insights](docs/screenshots/ai-insights.jpg) |
 
 | Inventory & Stock Ledger | Orders & Print-Ready Invoice |
 |---|---|
-| ![Inventory](docs/screenshots/inventory.png) | ![Invoice](docs/screenshots/invoice.png) |
+| ![Inventory](docs/screenshots/inventory.jpg) | ![Invoice](docs/screenshots/invoice.jpg) |
 
 ---
 
