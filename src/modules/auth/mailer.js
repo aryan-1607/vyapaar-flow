@@ -9,7 +9,7 @@ exports.clearLastTestEmail = () => { lastTestEmail = null; };
 
 exports.isEmailConfigured = () => {
   if (env.nodeEnv === 'test') return true;
-  return Boolean((env.smtpUser && env.smtpPass) || env.resendApiKey);
+  return Boolean(process.env.BREVO_API_KEY || (env.smtpUser && env.smtpPass) || env.resendApiKey);
 };
 
 function escapeHtml(str) {
@@ -26,7 +26,42 @@ async function deliverEmail({ to, subject, text, html, meta = {} }) {
     return { provider: 'test' };
   }
 
-  // 1. Resend HTTP API (preferred — works over HTTPS on Render/cloud hosts where SMTP ports are blocked)
+  // 1. Brevo HTTP API (free 300 emails/day to ANY recipient over HTTPS — no custom domain required)
+  if (process.env.BREVO_API_KEY) {
+    try {
+      const senderEmail = process.env.BREVO_SENDER_EMAIL || env.smtpUser || 'aryanshonak16@gmail.com';
+      const senderName = process.env.BREVO_SENDER_NAME || 'VyaparFlow';
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': process.env.BREVO_API_KEY,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: to }],
+          subject,
+          textContent: text,
+          htmlContent: html,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || `Brevo HTTP ${res.status}`);
+      }
+      return { provider: 'brevo', messageId: data.messageId };
+    } catch (err) {
+      console.error('[Mailer] Brevo error:', err?.message || err);
+      throw new ApiError(
+        502,
+        'Unable to send email right now. Please try again later.',
+        'EMAIL_DELIVERY_FAILED'
+      );
+    }
+  }
+
+  // 2. Resend HTTP API (preferred — works over HTTPS on Render/cloud hosts where SMTP ports are blocked)
   if (env.resendApiKey) {
     try {
       const fromAddress =
