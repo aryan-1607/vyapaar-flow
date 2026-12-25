@@ -17,9 +17,9 @@
     "rag:backfill": "node scripts/ragBackfill.js"
   },
   "dependencies": {
-    "@arcjet/node": "^1.5.0",
+    "@arcjet/node": "^1.17.0",
     "@sentry/node": "^11.29.0",
-    "arcjet": "^1.5.0",
+    "arcjet": "^1.17.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
