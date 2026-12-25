@@ -24,7 +24,7 @@ Orders, inventory, customers, invoices, and an LLM-powered business assistant in
 > Replace the placeholder paths below with your own screenshots/GIFs (put them in `docs/screenshots/`) or link your YouTube/Loom demo video.
 
 ### 🎥 Demo Video
-- **[Watch 2-minute walkthrough (Loom / YouTube)](#)** *(replace with your video link)*
+- **[Watch full walkthrough video (Google Drive)](https://drive.google.com/file/d/1hEDIHxiE2n0fhHlzc-4gOrFvlDMzLaxD/view?usp=drivesdk)**
 
 ### 🖼️ Preview
 
