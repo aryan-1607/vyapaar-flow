@@ -77,20 +77,20 @@ export function RoleSwitcher() {
     <section
       id="security"
       aria-labelledby="roles-heading"
-      className="border-t border-[#FBF3E4]/10 py-20 lg:py-28"
+      className="border-t border-vfl-ink/10 py-20 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="max-w-2xl">
-          <p className="text-sm font-bold uppercase tracking-wider text-[#FF8A7D]">
+          <p className="text-sm font-bold uppercase tracking-wider text-vfl-accent">
             Roles and security
           </p>
           <h2
             id="roles-heading"
-            className="font-display mt-3 text-[2.25rem] font-bold leading-[1.08] tracking-[-0.02em] text-[#FBF3E4] sm:text-5xl"
+            className="font-display mt-3 text-[2.25rem] font-bold leading-[1.08] tracking-[-0.02em] text-vfl-ink sm:text-5xl"
           >
             Your team, your rules
           </h2>
-          <p className="mt-4 text-[17px] leading-relaxed text-[#FBF3E4]/78">
+          <p className="mt-4 text-[17px] leading-relaxed text-vfl-ink/78">
             Switch roles to see the exact sidebar items and actions allowed by VyaparFlow&apos;s permission rules.
           </p>
         </div>
@@ -103,13 +103,13 @@ export function RoleSwitcher() {
               <Spotlight
                 key={card.title}
                 borderGlow
-                className="rounded-2xl border border-[#FBF3E4]/12 bg-[#09182E] p-6"
+                className="rounded-2xl border border-vfl-ink/12 bg-vfl-card p-6"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF6F61]/18 text-[#FF8A7D]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF6F61]/18 text-vfl-accent">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <h3 className="mt-4 text-lg font-bold text-[#FBF3E4]">{card.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#FBF3E4]/78">{card.body}</p>
+                <h3 className="mt-4 text-lg font-bold text-vfl-ink">{card.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-vfl-ink/78">{card.body}</p>
               </Spotlight>
             );
           })}
@@ -133,7 +133,7 @@ export function RoleSwitcher() {
                 className={`rounded-lg px-4 py-2 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61] ${
                   selected
                     ? 'bg-[#B8382B] text-[#FFFBF3]'
-                    : 'border border-[#FBF3E4]/15 bg-[#09182E] text-[#FBF3E4] hover:border-[#FF6F61]/55'
+                    : 'border border-vfl-ink/15 bg-vfl-card text-vfl-ink hover:border-[#FF6F61]/55'
                 }`}
               >
                 {r.label}
@@ -144,16 +144,16 @@ export function RoleSwitcher() {
 
         <Spotlight
           borderGlow
-          className="mt-5 overflow-hidden rounded-3xl border border-[#FBF3E4]/12 bg-[#09182E]"
+          className="mt-5 overflow-hidden rounded-3xl border border-vfl-ink/12 bg-vfl-card"
         >
           <div className="grid md:grid-cols-12">
-            <div className="border-b border-[#FBF3E4]/10 bg-[#030A14]/65 p-5 md:col-span-5 md:border-r md:border-b-0 lg:col-span-4">
-              <div className="border-b border-[#FBF3E4]/10 pb-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#FBF3E4]/60">
+            <div className="border-b border-vfl-ink/10 bg-vfl-inset/65 p-5 md:col-span-5 md:border-r md:border-b-0 lg:col-span-4">
+              <div className="border-b border-vfl-ink/10 pb-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-vfl-ink/60">
                   Company
                 </p>
-                <p className="text-sm font-bold text-[#FBF3E4]">Patel Wholesale Co.</p>
-                <p className="mt-1 inline-flex rounded-full bg-[#FF6F61]/18 px-2 py-0.5 text-[11px] font-bold text-[#FFA196]">
+                <p className="text-sm font-bold text-vfl-ink">Patel Wholesale Co.</p>
+                <p className="mt-1 inline-flex rounded-full bg-[#FF6F61]/18 px-2 py-0.5 text-[11px] font-bold text-vfl-accent-soft">
                   {activeRole.label}
                 </p>
               </div>
@@ -165,8 +165,8 @@ export function RoleSwitcher() {
                       key={item.id}
                       className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm font-bold ${
                         item.id === 'dashboard'
-                          ? 'bg-[#FF6F61]/18 text-[#FFA196]'
-                          : 'text-[#FBF3E4]/82'
+                          ? 'bg-[#FF6F61]/18 text-vfl-accent-soft'
+                          : 'text-vfl-ink/82'
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
@@ -186,14 +186,14 @@ export function RoleSwitcher() {
 
             <div className="p-6 md:col-span-7 lg:col-span-8">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-xl font-bold text-[#FBF3E4]">
+                <h3 className="font-display text-xl font-bold text-vfl-ink">
                   {activeRole.label} permissions
                 </h3>
-                <span className="text-xs font-bold tabular-nums text-[#FBF3E4]/65">
+                <span className="text-xs font-bold tabular-nums text-vfl-ink/65">
                   {visibleMenu.length} of {menuItems.length} menu items shown
                 </span>
               </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#FBF3E4]/78">
+              <p className="mt-1.5 text-sm leading-relaxed text-vfl-ink/78">
                 {activeRole.summary}
               </p>
 
@@ -205,15 +205,15 @@ export function RoleSwitcher() {
                       key={action.key}
                       className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm ${
                         allowed
-                          ? 'border-[#1F9D6B]/40 bg-[#1F9D6B]/14 text-[#FBF3E4]'
-                          : 'border-[#FBF3E4]/10 bg-[#030A14]/45 text-[#FBF3E4]/55'
+                          ? 'border-[#1F9D6B]/40 bg-[#1F9D6B]/14 text-vfl-ink'
+                          : 'border-vfl-ink/10 bg-vfl-inset/45 text-vfl-ink/55'
                       }`}
                     >
                       <span
                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
                           allowed
                             ? 'bg-[#1F9D6B] text-white'
-                            : 'bg-[#FBF3E4]/15 text-[#FBF3E4]/60'
+                            : 'bg-vfl-ink/15 text-vfl-ink/60'
                         }`}
                       >
                         {allowed ? (

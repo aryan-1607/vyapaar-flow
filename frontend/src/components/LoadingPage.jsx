@@ -31,7 +31,7 @@ export function LoadingPage({
 
         {/* Indeterminate Shimmer Progress Bar */}
         <div className="mt-6 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-          <div className="animate-loading-bar h-full w-2/5 rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-600" />
+          <div className="animate-loading-bar h-full w-2/5 rounded-full bg-gradient-to-r from-[#FF6F61] via-[#FF9D90] to-[#B8382B]" />
         </div>
 
         {Array.isArray(steps) && steps.length > 0 && (

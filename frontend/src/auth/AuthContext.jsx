@@ -90,17 +90,37 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // Honor the theme the person picked on the login/auth screen when their
+  // session starts, and persist it to their profile so it stays consistent.
+  const syncLoginTheme = useCallback(async (me) => {
+    let loginTheme = 'dark';
+    try {
+      loginTheme = window.localStorage.getItem('vf_theme') === 'light' ? 'light' : 'dark';
+    } catch {
+      // Ignore storage errors and fall back to dark
+    }
+    if (!me || me.theme === loginTheme) return me;
+    try {
+      const updated = await authApi.updateProfile({ theme: loginTheme });
+      return { ...me, ...updated, theme: loginTheme };
+    } catch {
+      // Never block sign-in if saving the theme fails; continue in chosen mode
+      return { ...me, theme: loginTheme };
+    }
+  }, []);
+
   const establishSession = useCallback(async (token) => {
     authEpochRef.current += 1;
     const myEpoch = authEpochRef.current;
     setToken(token);
     try {
       const me = await authApi.me();
+      const syncedUser = await syncLoginTheme(me);
       if (authEpochRef.current === myEpoch) {
-        setUser(me);
+        setUser(syncedUser);
         setLoading(false);
       }
-      return me;
+      return syncedUser;
     } catch (err) {
       if (authEpochRef.current === myEpoch) {
         clearToken();
@@ -109,7 +129,7 @@ export function AuthProvider({ children }) {
       }
       throw err;
     }
-  }, []);
+  }, [syncLoginTheme]);
 
   const login = useCallback(
     async (credentials) => {

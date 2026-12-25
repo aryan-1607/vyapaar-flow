@@ -20,7 +20,7 @@ export function OnboardingLayout() {
 
   const handleLogout = () => {
     logout();
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   return (
@@ -57,7 +57,8 @@ export function OnboardingLayout() {
         <nav aria-label="Onboarding progress" className="mb-8">
           <ol className="flex items-center justify-between gap-2">
             {STEPS.map((step, idx) => {
-              const done = idx < currentIdx;
+              const isEmailStep = step.path === '/onboarding/verify-email';
+              const done = isEmailStep ? Boolean(user?.emailVerified) : idx < currentIdx;
               const active = idx === currentIdx;
               return (
                 <li key={step.path} className="flex flex-1 items-center">

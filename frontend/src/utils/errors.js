@@ -17,6 +17,10 @@ const ERROR_MESSAGES = {
   CUSTOMER_NOT_FOUND: 'Customer not found.',
   NETWORK_ERROR: 'Unable to connect to server.',
   RATE_LIMITED: 'Too many attempts. Please wait a moment and try again.',
+  AI_DISABLED: 'AI Assistant is temporarily turned off by your administrator. The built-in assistant is still available.',
+  AI_ERROR: 'The assistant could not answer right now. Please try again.',
+  AI_TIMEOUT: 'The assistant took too long to respond. Please try again.',
+  AI_RATE_LIMITED: "You're sending messages too quickly. Please wait a moment and try again.",
 };
 
 const PASS_THROUGH_CODES = new Set([
@@ -37,6 +41,12 @@ export function getErrorMessage(err) {
       return `Too many attempts. Please try again in ${err.retryAfterSeconds} seconds.`;
     }
     return err.message || ERROR_MESSAGES.RATE_LIMITED;
+  }
+  if (code === 'AI_RATE_LIMITED') {
+    if (err.retryAfterSeconds) {
+      return `You're sending messages too quickly. Please wait ${err.retryAfterSeconds} seconds and try again.`;
+    }
+    return err.message || ERROR_MESSAGES.AI_RATE_LIMITED;
   }
   if (code && PASS_THROUGH_CODES.has(code)) {
     return err.message || 'Something went wrong';

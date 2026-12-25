@@ -2,8 +2,9 @@ import { Component, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
-import { GODOWN_RACKS, STORY_STEPS, VF_COLORS } from './godownData';
+import { GODOWN_PALETTES, GODOWN_RACKS, STORY_STEPS, VF_COLORS } from './godownData';
 import { GodownFallbackSvg } from './GodownFallbackSvg';
+import { useTheme } from '../../theme/ThemeContext';
 
 class CanvasErrorBoundary extends Component {
   constructor(props) {
@@ -162,14 +163,14 @@ function InstancedCartons({
   );
 }
 
-function SteelRackFrame({ rack, isLow, isHighlighted, isSelected, isHovered, onSelect, onHover }) {
+function SteelRackFrame({ rack, isLow, isHighlighted, isSelected, isHovered, onSelect, onHover, palette }) {
   const [x, , z] = rack.position;
-  const frameColor = '#1B3559';
+  const frameColor = palette.frame;
   const shelfColor = isLow
     ? VF_COLORS.amber
     : isSelected || isHighlighted
       ? '#FF6F61'
-      : '#0F213D';
+      : palette.shelf;
 
   const w = 1.56;
   const d = 1.42;
@@ -227,7 +228,7 @@ function SteelRackFrame({ rack, isLow, isHighlighted, isSelected, isHovered, onS
       <mesh position={[0, h - 0.05, d / 2 + 0.02]}>
         <boxGeometry args={[w * 0.72, 0.07, 0.04]} />
         <meshStandardMaterial
-          color={isLow ? VF_COLORS.amber : isSelected || isHighlighted ? '#FF6F61' : '#274770'}
+          color={isLow ? VF_COLORS.amber : isSelected || isHighlighted ? '#FF6F61' : palette.shelfLabel}
           emissive={isLow ? VF_COLORS.amber : isSelected || isHighlighted ? '#FF6F61' : '#000000'}
           emissiveIntensity={isLow ? 0.55 : isSelected || isHighlighted ? 0.45 : 0}
         />
@@ -236,7 +237,7 @@ function SteelRackFrame({ rack, isLow, isHighlighted, isSelected, isHovered, onS
   );
 }
 
-function TorchSpotlight({ mode, activeStep, pointerRef, isTouch, reducedMotion }) {
+function TorchSpotlight({ mode, activeStep, pointerRef, isTouch, reducedMotion, palette }) {
   const lightRef = useRef(null);
   const targetObj = useMemo(() => new THREE.Object3D(), []);
   const { scene } = useThree();
@@ -276,8 +277,8 @@ function TorchSpotlight({ mode, activeStep, pointerRef, isTouch, reducedMotion }
     <spotLight
       ref={lightRef}
       position={[2, 7.6, 2]}
-      color="#FFE2D8"
-      intensity={95}
+      color={palette.torchColor}
+      intensity={palette.torchIntensity}
       angle={0.58}
       penumbra={0.72}
       distance={22}
@@ -360,6 +361,7 @@ function GodownWorld({
   pointerRef,
   isTouch,
   reducedMotion,
+  palette,
 }) {
   const movingCartonRef = useRef(null);
   const settledCartonRef = useRef(null);
@@ -453,9 +455,13 @@ function GodownWorld({
 
   return (
     <group position={[0, -0.35, 0]}>
-      {/* Low ambient light keeps the night godown faintly visible */}
-      <ambientLight intensity={0.44} color="#7B97C4" />
-      <directionalLight position={[-6, 9, -6]} intensity={0.32} color="#8FB0E0" />
+      {/* Theme-aware ambient + directional light */}
+      <ambientLight intensity={palette.ambientIntensity} color={palette.ambientColor} />
+      <directionalLight
+        position={[-6, 9, -6]}
+        intensity={palette.directionalIntensity}
+        color={palette.directionalColor}
+      />
 
       {/* Moving torch spotlight */}
       <TorchSpotlight
@@ -464,29 +470,30 @@ function GodownWorld({
         pointerRef={pointerRef}
         isTouch={isTouch}
         reducedMotion={reducedMotion}
+        palette={palette}
       />
 
-      {/* Dark navy concrete floor slab */}
+      {/* Theme-aware concrete floor slab */}
       <mesh position={[0, -0.22, 0]} receiveShadow>
         <boxGeometry args={[9.2, 0.44, 6.2]} />
-        <meshStandardMaterial color="#0B1D38" roughness={0.86} metalness={0.08} />
+        <meshStandardMaterial color={palette.floorTop} roughness={0.86} metalness={0.08} />
       </mesh>
       <mesh position={[0, -0.42, 0]}>
         <boxGeometry args={[9.24, 0.08, 6.24]} />
-        <meshStandardMaterial color="#050F20" roughness={0.9} />
+        <meshStandardMaterial color={palette.floorUnder} roughness={0.9} />
       </mesh>
 
       {/* Floor aisle line */}
       <mesh position={[-0.4, 0.005, -0.15]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[6.4, 0.06]} />
-        <meshStandardMaterial color="#2E4E7A" roughness={1} />
+        <meshStandardMaterial color={palette.aisleLine} roughness={1} />
       </mesh>
 
       {/* Dispatch bay pad */}
       <mesh position={[2.95, 0.02, 0.35]} receiveShadow>
         <boxGeometry args={[1.6, 0.04, 1.6]} />
         <meshStandardMaterial
-          color={isDispatched ? VF_COLORS.green : '#11284A'}
+          color={isDispatched ? VF_COLORS.green : palette.bayIdle}
           roughness={0.55}
           emissive={isDispatched ? VF_COLORS.green : '#000000'}
           emissiveIntensity={isDispatched ? 0.38 : 0}
@@ -496,7 +503,7 @@ function GodownWorld({
       {/* Dispatch terminal */}
       <mesh position={[3.45, 0.45, -0.7]} castShadow receiveShadow>
         <boxGeometry args={[0.72, 0.9, 0.48]} />
-        <meshStandardMaterial color="#0E2240" roughness={0.6} metalness={0.25} />
+        <meshStandardMaterial color={palette.terminal} roughness={0.6} metalness={0.25} />
       </mesh>
       <mesh position={[3.45, 0.96, -0.7]} castShadow>
         <boxGeometry args={[0.56, 0.34, 0.05]} />
@@ -517,6 +524,7 @@ function GodownWorld({
             isHovered={hoveredRackId === rack.id}
             onSelect={onSelectRack}
             onHover={setHoveredRackId}
+            palette={palette}
           />
         );
       })}
@@ -555,13 +563,14 @@ function GodownWorld({
       <InvoiceSlip progress={invoiceProgress} />
 
       <ContactShadows
+        key={`shadows-${palette.mode}`}
         position={[0, -0.46, 0]}
-        opacity={0.55}
+        opacity={palette.shadowOpacity}
         scale={16}
         blur={2.6}
         far={5}
         frames={1}
-        color="#02060E"
+        color={palette.shadowColor}
       />
     </group>
   );
@@ -575,8 +584,15 @@ export function GodownScene({
   selectedRackId = null,
   onSelectRack = () => {},
   className = '',
-  ariaLabel = 'Interactive 3D dark-navy godown lit by a spotlight following your pointer.',
+  ariaLabel,
 }) {
+  const { isDark } = useTheme();
+  const palette = GODOWN_PALETTES[isDark ? 'dark' : 'light'];
+  const resolvedAriaLabel =
+    ariaLabel ||
+    (isDark
+      ? 'Interactive dark-navy 3D godown lit by a spotlight following your pointer.'
+      : 'Interactive sunlit 3D godown in warm cream tones lit by a soft spotlight following your pointer.');
   const containerRef = useRef(null);
   const pointerRef = useRef({ x: 0.1, y: -0.08 });
   const [inView, setInView] = useState(true);
@@ -621,13 +637,13 @@ export function GodownScene({
       stepIndex={activeStep}
       selectedRackId={selectedRackId}
       onSelectRack={onSelectRack}
-      ariaLabel={ariaLabel}
+      ariaLabel={resolvedAriaLabel}
     />
   );
 
   if (contextLost) {
     return (
-      <div className={`relative h-full w-full ${className}`} role="img" aria-label={ariaLabel}>
+      <div className={`relative h-full w-full ${className}`} role="img" aria-label={resolvedAriaLabel}>
         {fallback}
       </div>
     );
@@ -639,7 +655,7 @@ export function GodownScene({
       onPointerMove={handlePointerMove}
       className={`relative h-full w-full ${className}`}
       role="img"
-      aria-label={ariaLabel}
+      aria-label={resolvedAriaLabel}
     >
       <CanvasErrorBoundary fallback={fallback}>
         <Canvas
@@ -667,6 +683,7 @@ export function GodownScene({
             pointerRef={pointerRef}
             isTouch={isTouch}
             reducedMotion={reducedMotion}
+            palette={palette}
           />
         </Canvas>
       </CanvasErrorBoundary>

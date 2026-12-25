@@ -32,32 +32,32 @@ afterAll(async () => {
 });
 
 describe('user theme preference', () => {
-  test('defaults to light mode, persists dark/light per user, and rejects invalid values', async () => {
+  test('defaults to dark mode, persists dark/light per user, and rejects invalid values', async () => {
     const userA = await signup('Theme Alpha');
     const userB = await signup('Theme Beta');
 
-    // Initial state is light mode
+    // Initial state is dark mode
     const meA1 = await request(app).get('/api/v1/auth/me').set(bearer(userA.token));
     expect(meA1.status).toBe(200);
-    expect(meA1.body.data.theme).toBe('light');
+    expect(meA1.body.data.theme).toBe('dark');
 
-    // User A switches to dark mode
-    const patchDark = await request(app)
+    // User A switches to light mode
+    const patchLight = await request(app)
       .patch('/api/v1/auth/profile')
       .set(bearer(userA.token))
-      .send({ theme: 'dark' });
-    expect(patchDark.status).toBe(200);
-    expect(patchDark.body.data.theme).toBe('dark');
+      .send({ theme: 'light' });
+    expect(patchLight.status).toBe(200);
+    expect(patchLight.body.data.theme).toBe('light');
 
     // Persisted on subsequent /auth/me fetch
     const meA2 = await request(app).get('/api/v1/auth/me').set(bearer(userA.token));
     expect(meA2.status).toBe(200);
-    expect(meA2.body.data.theme).toBe('dark');
+    expect(meA2.body.data.theme).toBe('light');
 
-    // User B remains in light mode
+    // User B remains in dark mode
     const meB = await request(app).get('/api/v1/auth/me').set(bearer(userB.token));
     expect(meB.status).toBe(200);
-    expect(meB.body.data.theme).toBe('light');
+    expect(meB.body.data.theme).toBe('dark');
 
     // Invalid theme is rejected
     const badPatch = await request(app)
@@ -66,12 +66,12 @@ describe('user theme preference', () => {
       .send({ theme: 'sepia' });
     expect(badPatch.status).toBe(400);
 
-    // User A switches back to light mode
-    const patchLight = await request(app)
+    // User A switches back to dark mode
+    const patchDark = await request(app)
       .patch('/api/v1/auth/profile')
       .set(bearer(userA.token))
-      .send({ theme: 'light' });
-    expect(patchLight.status).toBe(200);
-    expect(patchLight.body.data.theme).toBe('light');
+      .send({ theme: 'dark' });
+    expect(patchDark.status).toBe(200);
+    expect(patchDark.body.data.theme).toBe('dark');
   });
 });

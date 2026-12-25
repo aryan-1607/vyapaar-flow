@@ -155,7 +155,7 @@ export function Profile() {
     try {
       await logoutAll();
       toast.success('Signed out from all devices');
-      navigate('/login', { replace: true });
+      navigate('/', { replace: true });
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -307,7 +307,7 @@ export function Profile() {
               </span>
               <div>
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Light mode</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Default bright workspace</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Warm daylight workspace</p>
               </div>
             </div>
             {theme === 'light' && (
@@ -334,7 +334,7 @@ export function Profile() {
               </span>
               <div>
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Dark mode</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Low-light dark workspace</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Default low-light workspace</p>
               </div>
             </div>
             {theme === 'dark' && (

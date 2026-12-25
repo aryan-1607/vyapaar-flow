@@ -3,7 +3,7 @@ import { Boxes } from 'lucide-react';
 
 export function AuthLayout() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
+    <div className="relative flex min-h-screen flex-col items-center justify-center px-4 pt-16 pb-10">
       <div className="mb-6 text-center">
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
           <Boxes className="h-6 w-6" />

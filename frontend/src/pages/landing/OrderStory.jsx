@@ -41,13 +41,13 @@ function OrderBuilderPreview() {
   };
 
   return (
-    <div className="mt-4 rounded-xl border border-[#FBF3E4]/12 bg-[#030A14]/70 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#FBF3E4]/10 pb-2.5">
+    <div className="mt-4 rounded-xl border border-vfl-ink/12 bg-vfl-inset/70 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-vfl-ink/10 pb-2.5">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#FBF3E4]/60">Customer</p>
-          <p className="text-sm font-bold text-[#FBF3E4]">{SAMPLE_ORDER.customer}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-vfl-ink/60">Customer</p>
+          <p className="text-sm font-bold text-vfl-ink">{SAMPLE_ORDER.customer}</p>
         </div>
-        <span className="rounded-full bg-[#FBF3E4]/10 px-2.5 py-0.5 text-xs font-bold text-[#FBF3E4]/80">
+        <span className="rounded-full bg-vfl-ink/10 px-2.5 py-0.5 text-xs font-bold text-vfl-ink/80">
           Sample data
         </span>
       </div>
@@ -56,34 +56,34 @@ function OrderBuilderPreview() {
         {lines.map((item) => (
           <li key={item.sku} className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <div className="min-w-0">
-              <p className="truncate font-bold text-[#FBF3E4]">{item.name}</p>
-              <p className="font-mono text-xs text-[#FBF3E4]/60">
+              <p className="truncate font-bold text-vfl-ink">{item.name}</p>
+              <p className="font-mono text-xs text-vfl-ink/60">
                 {item.sku} · {formatINR(item.unitPrice)} · {item.taxPct}% tax
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <div className="flex items-center rounded-lg border border-[#FBF3E4]/18 bg-[#050E1C]">
+              <div className="flex items-center rounded-lg border border-vfl-ink/18 bg-vfl-bg">
                 <button
                   type="button"
                   onClick={() => adjust(item.sku, -1)}
                   aria-label={`Decrease quantity for ${item.name}`}
-                  className="p-1.5 text-[#FBF3E4]/75 hover:text-[#FBF3E4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
+                  className="p-1.5 text-vfl-ink/75 hover:text-vfl-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
-                <span className="min-w-[2.2ch] text-center text-xs font-bold tabular-nums text-[#FBF3E4]">
+                <span className="min-w-[2.2ch] text-center text-xs font-bold tabular-nums text-vfl-ink">
                   {item.qty}
                 </span>
                 <button
                   type="button"
                   onClick={() => adjust(item.sku, 1)}
                   aria-label={`Increase quantity for ${item.name}`}
-                  className="p-1.5 text-[#FBF3E4]/75 hover:text-[#FBF3E4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
+                  className="p-1.5 text-vfl-ink/75 hover:text-vfl-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <span className="min-w-[5.5rem] text-right text-sm font-bold tabular-nums text-[#FBF3E4]">
+              <span className="min-w-[5.5rem] text-right text-sm font-bold tabular-nums text-vfl-ink">
                 {formatINR(item.qty * item.unitPrice)}
               </span>
             </div>
@@ -91,18 +91,18 @@ function OrderBuilderPreview() {
         ))}
       </ul>
 
-      <dl className="mt-3 space-y-1 border-t border-[#FBF3E4]/10 pt-3 text-sm">
-        <div className="flex justify-between text-[#FBF3E4]/70">
+      <dl className="mt-3 space-y-1 border-t border-vfl-ink/10 pt-3 text-sm">
+        <div className="flex justify-between text-vfl-ink/70">
           <dt>Subtotal</dt>
           <dd className="tabular-nums">{formatINR(totals.subtotal)}</dd>
         </div>
-        <div className="flex justify-between text-[#FBF3E4]/70">
+        <div className="flex justify-between text-vfl-ink/70">
           <dt>Tax</dt>
           <dd className="tabular-nums">{formatINR(totals.tax)}</dd>
         </div>
-        <div className="flex justify-between pt-1 font-bold text-[#FBF3E4]">
+        <div className="flex justify-between pt-1 font-bold text-vfl-ink">
           <dt>Order total</dt>
-          <dd className="tabular-nums text-[#FF8A7D]">{formatINR(totals.total)}</dd>
+          <dd className="tabular-nums text-vfl-accent">{formatINR(totals.total)}</dd>
         </div>
       </dl>
     </div>
@@ -111,18 +111,18 @@ function OrderBuilderPreview() {
 
 function StockMovementsPreview() {
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-[#FBF3E4]/12 bg-[#030A14]/70">
-      <div className="flex items-center justify-between border-b border-[#FBF3E4]/10 px-4 py-2.5">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#FBF3E4]/65">
+    <div className="mt-4 overflow-hidden rounded-xl border border-vfl-ink/12 bg-vfl-inset/70">
+      <div className="flex items-center justify-between border-b border-vfl-ink/10 px-4 py-2.5">
+        <p className="text-xs font-bold uppercase tracking-wider text-vfl-ink/65">
           Stock movements
         </p>
-        <span className="rounded-full bg-[#FBF3E4]/10 px-2.5 py-0.5 text-xs font-bold text-[#FBF3E4]/80">
+        <span className="rounded-full bg-vfl-ink/10 px-2.5 py-0.5 text-xs font-bold text-vfl-ink/80">
           Sample data
         </span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-[#FBF3E4]/10 text-[#FBF3E4]/65">
+          <thead className="border-b border-vfl-ink/10 text-vfl-ink/65">
             <tr>
               <th className="px-4 py-2 font-bold">SKU</th>
               <th className="px-3 py-2 font-bold">Reason</th>
@@ -130,19 +130,19 @@ function StockMovementsPreview() {
               <th className="px-4 py-2 text-right font-bold">On hand</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#FBF3E4]/10">
+          <tbody className="divide-y divide-vfl-ink/10">
             {STOCK_MOVEMENTS_SAMPLE.map((m) => (
               <tr key={m.id}>
-                <td className="px-4 py-2.5 font-mono font-bold text-[#FBF3E4]">{m.sku}</td>
-                <td className="px-3 py-2.5 text-[#FBF3E4]/75">
+                <td className="px-4 py-2.5 font-mono font-bold text-vfl-ink">{m.sku}</td>
+                <td className="px-3 py-2.5 text-vfl-ink/75">
                   {m.type} · {m.ref}
                 </td>
-                <td className="px-3 py-2.5 text-right font-bold tabular-nums text-[#FBF3E4]">
+                <td className="px-3 py-2.5 text-right font-bold tabular-nums text-vfl-ink">
                   {m.change > 0 ? `+${m.change}` : m.change}
                 </td>
                 <td
                   className={`px-4 py-2.5 text-right font-bold tabular-nums ${
-                    m.after <= 20 ? 'text-[#F5A524]' : 'text-[#FBF3E4]'
+                    m.after <= 20 ? 'text-vfl-amber-ink' : 'text-vfl-ink'
                   }`}
                 >
                   {m.after}
@@ -158,39 +158,39 @@ function StockMovementsPreview() {
 
 function InvoicePreview() {
   return (
-    <div className="mt-4 rounded-xl border border-[#FBF3E4]/12 bg-[#030A14]/70 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#FBF3E4]/10 pb-3">
+    <div className="mt-4 rounded-xl border border-vfl-ink/12 bg-vfl-inset/70 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-vfl-ink/10 pb-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#FF8A7D]">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-vfl-accent">
             Tax invoice
           </p>
-          <p className="font-bold text-[#FBF3E4]">#{SAMPLE_ORDER.orderNo}</p>
-          <p className="text-xs text-[#FBF3E4]/65">
+          <p className="font-bold text-vfl-ink">#{SAMPLE_ORDER.orderNo}</p>
+          <p className="text-xs text-vfl-ink/65">
             {SAMPLE_ORDER.customer} · {SAMPLE_ORDER.date}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#FBF3E4]/20 px-2.5 py-1 text-xs font-bold text-[#FBF3E4]">
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-vfl-ink/20 px-2.5 py-1 text-xs font-bold text-vfl-ink">
           <Printer className="h-3.5 w-3.5" aria-hidden="true" />
           Print / Save PDF
         </span>
       </div>
 
       <table className="mt-3 w-full text-xs">
-        <thead className="border-b border-[#FBF3E4]/10 text-[#FBF3E4]/65">
+        <thead className="border-b border-vfl-ink/10 text-vfl-ink/65">
           <tr>
             <th className="py-1 text-left font-bold">Tax rate</th>
             <th className="py-1 text-right font-bold">Taxable</th>
             <th className="py-1 text-right font-bold">Tax</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#FBF3E4]/10">
+        <tbody className="divide-y divide-vfl-ink/10">
           {SAMPLE_ORDER.taxBreakup.map((row) => (
             <tr key={row.rate}>
-              <td className="py-1.5 tabular-nums text-[#FBF3E4]">{row.rate}%</td>
-              <td className="py-1.5 text-right tabular-nums text-[#FBF3E4]/75">
+              <td className="py-1.5 tabular-nums text-vfl-ink">{row.rate}%</td>
+              <td className="py-1.5 text-right tabular-nums text-vfl-ink/75">
                 {formatINR(row.taxable)}
               </td>
-              <td className="py-1.5 text-right font-bold tabular-nums text-[#FBF3E4]">
+              <td className="py-1.5 text-right font-bold tabular-nums text-vfl-ink">
                 {formatINR(row.tax)}
               </td>
             </tr>
@@ -198,15 +198,15 @@ function InvoicePreview() {
         </tbody>
       </table>
 
-      <div className="mt-3 flex items-baseline justify-between border-t border-[#FBF3E4]/10 pt-2.5">
-        <span className="text-xs font-bold uppercase tracking-wide text-[#FBF3E4]/65">
+      <div className="mt-3 flex items-baseline justify-between border-t border-vfl-ink/10 pt-2.5">
+        <span className="text-xs font-bold uppercase tracking-wide text-vfl-ink/65">
           Grand total
         </span>
-        <span className="text-lg font-bold tabular-nums text-[#FBF3E4]">
+        <span className="text-lg font-bold tabular-nums text-vfl-ink">
           {formatINR(SAMPLE_ORDER.total)}
         </span>
       </div>
-      <p className="mt-2 rounded-lg bg-[#FBF3E4]/8 px-3 py-2 text-xs text-[#FBF3E4]/80">
+      <p className="mt-2 rounded-lg bg-vfl-ink/8 px-3 py-2 text-xs text-vfl-ink/80">
         <span className="font-bold">Amount in words:</span> {SAMPLE_ORDER.amountInWords}
       </p>
     </div>
@@ -219,13 +219,13 @@ function ForecastPreview() {
   const maxBar = Math.max(...data.bars, 1);
 
   return (
-    <div className="mt-4 rounded-xl border border-[#FBF3E4]/12 bg-[#030A14]/70 p-4">
+    <div className="mt-4 rounded-xl border border-vfl-ink/12 bg-vfl-inset/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#FBF3E4]/65">
+        <p className="text-xs font-bold uppercase tracking-wider text-vfl-ink/65">
           Low stock &amp; forecast
         </p>
         <div
-          className="inline-flex rounded-lg border border-[#FBF3E4]/15 p-0.5"
+          className="inline-flex rounded-lg border border-vfl-ink/15 p-0.5"
           role="group"
           aria-label="Forecast horizon"
         >
@@ -237,7 +237,7 @@ function ForecastPreview() {
               className={`rounded-md px-2.5 py-1 text-xs font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61] ${
                 horizon === d
                   ? 'bg-[#B8382B] text-[#FFFBF3]'
-                  : 'text-[#FBF3E4]/70 hover:text-[#FBF3E4]'
+                  : 'text-vfl-ink/70 hover:text-vfl-ink'
               }`}
             >
               {d}d
@@ -256,8 +256,8 @@ function ForecastPreview() {
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F5A524]/45 bg-[#F5A524]/14 px-3 py-2 text-xs"
           >
             <div>
-              <p className="font-bold text-[#FBF3E4]">{item.name}</p>
-              <p className="tabular-nums text-[#FBF3E4]/80">
+              <p className="font-bold text-vfl-ink">{item.name}</p>
+              <p className="tabular-nums text-vfl-ink/80">
                 {item.stock} {item.unit} left · ~{data.coverDays[item.sku]}d cover
               </p>
             </div>
@@ -269,9 +269,9 @@ function ForecastPreview() {
       </div>
 
       <div className="mt-4">
-        <div className="flex items-center justify-between text-[11px] text-[#FBF3E4]/65">
+        <div className="flex items-center justify-between text-[11px] text-vfl-ink/65">
           <span>Projected demand ({horizon} days)</span>
-          <span className="font-bold tabular-nums text-[#FBF3E4]/85">
+          <span className="font-bold tabular-nums text-vfl-ink/85">
             {data.predictedUnits['RICE-BAS-25']} bags · Sample data
           </span>
         </div>
@@ -282,7 +282,7 @@ function ForecastPreview() {
                 className="w-full rounded-t-sm bg-[#FF6F61]/85 transition-all duration-300"
                 style={{ height: `${Math.max(14, Math.round((val / maxBar) * 64))}px` }}
               />
-              <span className="text-[10px] tabular-nums text-[#FBF3E4]/60">
+              <span className="text-[10px] tabular-nums text-vfl-ink/60">
                 {data.labels[i]}
               </span>
             </div>
@@ -377,20 +377,20 @@ export function OrderStory({ canRender3D }) {
       id="how-it-works"
       ref={sectionRef}
       aria-labelledby="story-heading"
-      className="border-t border-[#FBF3E4]/10 py-20 lg:py-28"
+      className="border-t border-vfl-ink/10 py-20 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="max-w-2xl">
-          <p className="text-sm font-bold uppercase tracking-wider text-[#FF8A7D]">
+          <p className="text-sm font-bold uppercase tracking-wider text-vfl-accent">
             How it works
           </p>
           <h2
             id="story-heading"
-            className="font-display mt-3 text-[2.25rem] font-bold leading-[1.08] tracking-[-0.02em] text-[#FBF3E4] sm:text-5xl"
+            className="font-display mt-3 text-[2.25rem] font-bold leading-[1.08] tracking-[-0.02em] text-vfl-ink sm:text-5xl"
           >
             One order, four steps
           </h2>
-          <p className="mt-4 text-[17px] leading-relaxed text-[#FBF3E4]/78">
+          <p className="mt-4 text-[17px] leading-relaxed text-vfl-ink/78">
             Follow a single wholesale order across the godown. As you scroll, the spotlight moves to each stage.
           </p>
         </div>
@@ -405,8 +405,8 @@ export function OrderStory({ canRender3D }) {
                   borderGlow
                   className={`rounded-2xl border p-6 transition ${
                     isActive
-                      ? 'border-[#FF6F61]/55 bg-[#09182E]'
-                      : 'border-[#FBF3E4]/12 bg-[#09182E]/65'
+                      ? 'border-[#FF6F61]/55 bg-vfl-card'
+                      : 'border-vfl-ink/12 bg-vfl-card/65'
                   }`}
                 >
                   <article
@@ -422,22 +422,22 @@ export function OrderStory({ canRender3D }) {
                         className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61] ${
                           isActive
                             ? 'bg-[#B8382B] text-[#FFFBF3]'
-                            : 'bg-[#FBF3E4]/12 text-[#FBF3E4]'
+                            : 'bg-vfl-ink/12 text-vfl-ink'
                         }`}
                         aria-label={`Focus step ${step.step}: ${step.title}`}
                       >
                         {step.step}
                       </button>
-                      <h3 className="font-display text-2xl font-bold tracking-[-0.015em] text-[#FBF3E4]">
+                      <h3 className="font-display text-2xl font-bold tracking-[-0.015em] text-vfl-ink">
                         {step.title}
                       </h3>
                     </div>
-                    <p className="mt-3 text-[17px] leading-relaxed text-[#FBF3E4]/80">
+                    <p className="mt-3 text-[17px] leading-relaxed text-vfl-ink/80">
                       {step.body}
                     </p>
 
                     <div className="mt-4 lg:hidden">
-                      <div className="aspect-[16/11] w-full overflow-hidden rounded-xl border border-[#FBF3E4]/12 bg-[#030A14]">
+                      <div className="vfl-scene-stage aspect-[16/11] w-full overflow-hidden rounded-xl border border-vfl-ink/12">
                         <GodownFallbackSvg
                           variant="story"
                           stepIndex={idx}
@@ -454,13 +454,13 @@ export function OrderStory({ canRender3D }) {
           </div>
 
           <div className="hidden lg:sticky lg:top-24 lg:col-span-7 lg:block">
-            <Spotlight className="overflow-hidden rounded-3xl border border-[#FBF3E4]/12 bg-[#030A14]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#FBF3E4]/10 px-5 py-3">
+            <Spotlight className="overflow-hidden rounded-3xl border border-vfl-ink/12 bg-vfl-card">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-vfl-ink/10 px-5 py-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold tabular-nums text-[#FF8A7D]">
+                  <span className="text-xs font-bold tabular-nums text-vfl-accent">
                     Step {STORY_STEPS[activeStep].step} / 04
                   </span>
-                  <span className="text-sm font-bold text-[#FBF3E4]">
+                  <span className="text-sm font-bold text-vfl-ink">
                     {STORY_STEPS[activeStep].title}
                   </span>
                 </div>
@@ -473,7 +473,7 @@ export function OrderStory({ canRender3D }) {
                       aria-selected={activeStep === idx}
                       onClick={() => scrollToStep(idx)}
                       className={`h-2 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61] ${
-                        activeStep === idx ? 'w-7 bg-[#FF6F61]' : 'w-2 bg-[#FBF3E4]/25 hover:bg-[#FBF3E4]/50'
+                        activeStep === idx ? 'w-7 bg-[#FF6F61]' : 'w-2 bg-vfl-ink/25 hover:bg-vfl-ink/50'
                       }`}
                       aria-label={`Jump to step ${s.step}: ${s.title}`}
                     />
@@ -481,7 +481,7 @@ export function OrderStory({ canRender3D }) {
                 </div>
               </div>
 
-              <div className="relative h-[460px] w-full">
+              <div className="vfl-scene-stage relative h-[460px] w-full">
                 {canRender3D && shouldMountCanvas ? (
                   <Suspense
                     fallback={
@@ -511,26 +511,26 @@ export function OrderStory({ canRender3D }) {
                 )}
 
                 {selectedRack && (
-                  <div className="absolute right-4 bottom-4 w-60 rounded-xl border border-[#FBF3E4]/15 bg-[#050E1C]/95 p-3 shadow-lg backdrop-blur">
+                  <div className="absolute right-4 bottom-4 w-60 rounded-xl border border-vfl-ink/15 bg-vfl-bg/95 p-3 text-vfl-ink shadow-lg backdrop-blur">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-mono text-[11px] text-[#FBF3E4]/65">
+                        <p className="font-mono text-[11px] text-vfl-ink/65">
                           Rack {selectedRack.id} · {selectedRack.sku}
                         </p>
-                        <p className="text-sm font-bold text-[#FBF3E4]">{selectedRack.name}</p>
+                        <p className="text-sm font-bold text-vfl-ink">{selectedRack.name}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setSelectedRack(null)}
                         aria-label="Close shelf card"
-                        className="rounded px-1 text-xs text-[#FBF3E4]/65 hover:text-[#FBF3E4]"
+                        className="rounded px-1 text-xs text-vfl-ink/65 hover:text-vfl-ink"
                       >
                         ×
                       </button>
                     </div>
-                    <p className="mt-2 text-xs tabular-nums text-[#FBF3E4]/80">
+                    <p className="mt-2 text-xs tabular-nums text-vfl-ink/80">
                       On hand:{' '}
-                      <strong className="font-bold text-[#FBF3E4]">
+                      <strong className="font-bold text-vfl-ink">
                         {activeStep >= 1 ? selectedRack.postOrderStock : selectedRack.baseStock}{' '}
                         {selectedRack.unit}
                       </strong>
@@ -539,7 +539,7 @@ export function OrderStory({ canRender3D }) {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#FBF3E4]/10 px-5 py-3 text-xs text-[#FBF3E4]/65">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-vfl-ink/10 px-5 py-3 text-xs text-vfl-ink/65">
                 <span>Spotlight tracks the active step. Click any shelf to inspect stock.</span>
                 <div className="flex items-center gap-4">
                   <span className="inline-flex items-center gap-1.5">

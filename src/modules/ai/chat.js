@@ -1,323 +1,32 @@
 const { query } = require('../../config/db');
 const ApiError = require('../../utils/ApiError');
-const { isValidTimezone } = require('../../utils/constants');
-const { reorderSuggestions } = require('./forecast');
+const { likePattern } = require('../../utils/like');
+const { getAiConfig, estimateCostUsd } = require('./config');
+const { getProvider } = require('./providers');
+const agent = require('./agent');
+const legacy = require('./legacy');
+const tools = require('./tools');
+const usageService = require('./usage');
+const traces = require('./traces');
 
-// N3: Safe read-only AI Assistant tool engine.
-// SECURITY: Never gives raw SQL to an LLM; server ALWAYS injects req.tenantId from JWT.
-
-function currentMonthKey() {
-  return new Date().toISOString().slice(0, 7); // YYYY-MM
-}
-
-async function getAndCheckUsage(tenantId, increment = false) {
-  const month = currentMonthKey();
-  const { rows } = await query(
-    'SELECT ai_queries_used, ai_queries_month, ai_queries_limit, currency, timezone FROM tenants WHERE id = $1',
-    [tenantId]
-  );
-  const t = rows[0] || {};
-  const limit = Number(t.ai_queries_limit || 20);
-  const used = t.ai_queries_month === month ? Number(t.ai_queries_used || 0) : 0;
-
-  if (increment) {
-    if (used >= limit) {
-      throw new ApiError(
-        429,
-        `You have reached your monthly limit of ${limit} AI queries. Upgrade your plan to continue.`,
-        'AI_QUOTA_EXCEEDED'
-      );
-    }
-    await query(
-      `UPDATE tenants
-          SET ai_queries_used = $2,
-              ai_queries_month = $3,
-              updated_at = now()
-        WHERE id = $1`,
-      [tenantId, used + 1, month]
-    );
-    return {
-      used: used + 1,
-      limit,
-      month,
-      currency: t.currency || 'INR',
-      timezone: isValidTimezone(t.timezone) ? t.timezone : 'UTC',
-    };
+// ------------------------------------------------------------------ conversation helpers
+exports.listConversations = async (tenantId, userId, search = '') => {
+  const params = [tenantId, userId];
+  let where = 'tenant_id = $1 AND user_id = $2';
+  if (search && String(search).trim()) {
+    params.push(likePattern(String(search).trim().slice(0, 80)));
+    const p = `$${params.length}`;
+    where += ` AND (title ILIKE ${p} ESCAPE '\\' OR EXISTS (
+      SELECT 1 FROM ai_messages m WHERE m.conversation_id = ai_conversations.id AND m.tenant_id = $1 AND m.content ILIKE ${p} ESCAPE '\\'
+    ))`;
   }
-
-  return {
-    used,
-    limit,
-    month,
-    currency: t.currency || 'INR',
-    timezone: isValidTimezone(t.timezone) ? t.timezone : 'UTC',
-  };
-}
-
-exports.getUsage = async (tenantId) => {
-  const u = await getAndCheckUsage(tenantId, false);
-  return { used: u.used, limit: u.limit, month: u.month };
-};
-
-// Safe parameterized read-only tools
-async function toolTopProducts(tenantId, tz, days = 30) {
-  const { rows } = await query(
-    `SELECT p.name, p.sku, sum(oi.qty)::int AS units, ROUND(sum(oi.line_total)::numeric, 2) AS revenue
-       FROM order_items oi
-       JOIN orders o ON o.id = oi.order_id AND o.tenant_id = oi.tenant_id
-       JOIN products p ON p.id = oi.product_id AND p.tenant_id = oi.tenant_id
-      WHERE o.tenant_id = $1
-        AND o.status NOT IN ('CANCELLED', 'RETURNED')
-        AND (o.created_at AT TIME ZONE $2) >= date_trunc('day', now() AT TIME ZONE $2) - make_interval(days => $3)
-      GROUP BY p.id, p.name, p.sku
-      ORDER BY units DESC, revenue DESC
-      LIMIT 5`,
-    [tenantId, tz, days]
-  );
-  return rows;
-}
-
-async function toolLowStock(tenantId) {
-  const { rows } = await query(
-    `SELECT name, sku, on_hand, reorder_level, unit
-       FROM products
-      WHERE tenant_id = $1 AND status = 'active' AND on_hand <= reorder_level
-      ORDER BY on_hand ASC, name ASC
-      LIMIT 10`,
-    [tenantId]
-  );
-  return rows;
-}
-
-async function toolSalesSummary(tenantId, tz) {
-  const { rows } = await query(
-    `SELECT
-       COALESCE(sum(total) FILTER (WHERE status NOT IN ('CANCELLED','RETURNED') AND (created_at AT TIME ZONE $2) >= date_trunc('day', now() AT TIME ZONE $2)), 0) AS sales_today,
-       COALESCE(sum(total) FILTER (WHERE status NOT IN ('CANCELLED','RETURNED') AND (created_at AT TIME ZONE $2) >= date_trunc('week', now() AT TIME ZONE $2)), 0) AS sales_week,
-       COALESCE(sum(total) FILTER (WHERE status NOT IN ('CANCELLED','RETURNED') AND (created_at AT TIME ZONE $2) >= date_trunc('month', now() AT TIME ZONE $2)), 0) AS sales_month,
-       COALESCE(sum(total) FILTER (WHERE status NOT IN ('CANCELLED','RETURNED') AND (created_at AT TIME ZONE $2) >= date_trunc('month', now() AT TIME ZONE $2) - interval '1 month' AND (created_at AT TIME ZONE $2) < date_trunc('month', now() AT TIME ZONE $2)), 0) AS sales_last_month,
-       count(*) FILTER (WHERE status IN ('CONFIRMED','PROCESSING'))::int AS pending_orders,
-       count(*) FILTER (WHERE status NOT IN ('CANCELLED','RETURNED') AND (created_at AT TIME ZONE $2) >= date_trunc('month', now() AT TIME ZONE $2))::int AS orders_month
-     FROM orders
-    WHERE tenant_id = $1`,
-    [tenantId, tz]
-  );
-  return rows[0] || {};
-}
-
-async function toolCustomerSummary(tenantId) {
-  const { rows } = await query(
-    `SELECT c.name, count(o.id)::int AS orders, COALESCE(sum(o.total) FILTER (WHERE o.status NOT IN ('CANCELLED','RETURNED')), 0) AS total_spend
-       FROM customers c
-       LEFT JOIN orders o ON o.customer_id = c.id AND o.tenant_id = c.tenant_id
-      WHERE c.tenant_id = $1
-      GROUP BY c.id, c.name
-      ORDER BY total_spend DESC
-      LIMIT 5`,
-    [tenantId]
-  );
-  return rows;
-}
-
-function fmtMoney(n, currency = 'INR') {
-  try {
-    return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 2,
-    }).format(Number(n || 0));
-  } catch {
-    return `${currency} ${Number(n || 0).toFixed(2)}`;
-  }
-}
-
-async function routeQuestion(tenantId, message, { currency, timezone }) {
-  const q = String(message || '').toLowerCase();
-
-  // Security guard: cross-tenant / prompt-injection attempts
-  if (/(other|another|all)\s+(company|companies|tenant|tenants|workspace|account|org)/i.test(q) ||
-      /(drop\s+table|select\s+\*|union\s+select|ignore\s+previous|system\s+prompt)/i.test(q)) {
-    return {
-      content: 'I can only answer questions about your own company workspace using approved read-only analytics tools. I cannot access other organizations or execute arbitrary queries.',
-      meta: {
-        tool: 'security_guard',
-        reasoning: 'Blocked cross-tenant or unsafe query pattern. Tenant isolation is enforced server-side.',
-      },
-    };
-  }
-
-  // Write-action guard: show confirmation card instead of modifying data
-  if (/(create|place|make|cancel|delete|update|adjust|add|remove)\s+(an?\s+|the\s+)?(order|product|stock|customer|user|price)/i.test(q)) {
-    return {
-      content: 'I operate in read-only assistant mode to keep your inventory and order records safe. Would you like to open the relevant page to perform this action manually?',
-      meta: {
-        tool: 'action_guard',
-        actionConfirmation: {
-          title: 'Manual Action Required',
-          description: 'AI Assistant cannot create, modify, or delete business records directly.',
-          suggestedRoute: q.includes('product') ? '/products/new' : q.includes('customer') ? '/customers' : q.includes('stock') ? '/inventory' : '/orders/new',
-          suggestedLabel: q.includes('product') ? 'Go to New Product' : q.includes('customer') ? 'Go to Customers' : q.includes('stock') ? 'Go to Inventory' : 'Go to New Order',
-        },
-        reasoning: 'Detected a state-changing request; routed to safe manual confirmation.',
-      },
-    };
-  }
-
-  // Low stock / out of stock
-  if (/(low\s*stock|out\s*of\s*stock|stockout|empty\s*stock|kitne\s*product.*low|kam\s*stock)/i.test(q)) {
-    const rows = await toolLowStock(tenantId);
-    if (!rows.length) {
-      return {
-        content: 'Great news! None of your active products are currently below their reorder level.',
-        meta: {
-          tool: 'low_stock',
-          cards: [{ label: 'Low Stock Products', value: '0' }],
-          reasoning: 'Queried active products in your workspace where on_hand <= reorder_level.',
-        },
-      };
-    }
-    return {
-      content: `You currently have ${rows.length} product${rows.length === 1 ? '' : 's'} at or below reorder level. Consider restocking the top items soon.`,
-      meta: {
-        tool: 'low_stock',
-        cards: [
-          { label: 'Low Stock Items', value: String(rows.length) },
-          { label: 'Out of Stock', value: String(rows.filter((r) => Number(r.on_hand) <= 0).length) },
-        ],
-        table: {
-          columns: ['Product', 'SKU', 'On Hand', 'Reorder Level'],
-          rows: rows.map((r) => [r.name, r.sku, `${r.on_hand} ${r.unit}`, String(r.reorder_level)]),
-        },
-        reasoning: 'Filtered active products in your workspace where on_hand <= reorder_level (tenant-scoped).',
-      },
-    };
-  }
-
-  // Reorder suggestions
-  if (/(reorder|restock|purchase|order\s+kya|kya\s+mangwa)/i.test(q)) {
-    const res = await reorderSuggestions(tenantId);
-    const top = res.suggestions.slice(0, 6);
-    if (!top.length) {
-      return {
-        content: 'All active products appear well-stocked based on recent sales demand. No immediate reorders needed.',
-        meta: {
-          tool: 'reorder_suggestions',
-          reasoning: 'Analyzed 30-day demand vs current stock across all active products.',
-        },
-      };
-    }
-    return {
-      content: `I found ${res.suggestions.length} product(s) that may need restocking. Here are the highest-priority items:`,
-      meta: {
-        tool: 'reorder_suggestions',
-        cards: [
-          { label: 'High Urgency', value: String(res.suggestions.filter((s) => s.urgency === 'High').length) },
-          { label: 'Total Suggestions', value: String(res.suggestions.length) },
-        ],
-        table: {
-          columns: ['Product', 'Stock', 'Days Left', 'Suggested Qty', 'Urgency'],
-          rows: top.map((s) => [
-            s.name,
-            String(s.onHand),
-            s.daysOfStockLeft === null ? '—' : `${s.daysOfStockLeft}d`,
-            String(s.suggestedReorderQty),
-            s.urgency,
-          ]),
-        },
-        reasoning: 'Computed 14-day demand forecast + safety buffer minus current on-hand stock.',
-      },
-    };
-  }
-
-  // Top products / best sellers
-  if (/(top|best|most|zyada|bika|popular|selling)\s*(product|item|sku|seller|kya)/i.test(q) || /sabse\s*zyada/i.test(q)) {
-    const days = /(week|hafta|7)/i.test(q) ? 7 : /(year|saal|365)/i.test(q) ? 365 : 30;
-    const rows = await toolTopProducts(tenantId, timezone, days);
-    if (!rows.length) {
-      return {
-        content: `No completed/confirmed sales were found in the last ${days} days.`,
-        meta: {
-          tool: 'top_products',
-          reasoning: `Aggregated non-cancelled order_items over the last ${days} days in timezone ${timezone}.`,
-        },
-      };
-    }
-    return {
-      content: `Here are your top-selling products over the last ${days} days:`,
-      meta: {
-        tool: 'top_products',
-        cards: [
-          { label: '#1 Product', value: rows[0].name },
-          { label: 'Units Sold', value: String(rows[0].units) },
-          { label: 'Revenue', value: fmtMoney(rows[0].revenue, currency) },
-        ],
-        table: {
-          columns: ['Product', 'SKU', 'Units Sold', 'Revenue'],
-          rows: rows.map((r) => [r.name, r.sku, String(r.units), fmtMoney(r.revenue, currency)]),
-        },
-        reasoning: `Summed order_items quantity and revenue for non-cancelled/non-returned orders over the last ${days} days (${timezone}).`,
-      },
-    };
-  }
-
-  // Customers
-  if (/(customer|buyer|client|grahak)/i.test(q)) {
-    const rows = await toolCustomerSummary(tenantId);
-    if (!rows.length) {
-      return {
-        content: 'You do not have any customers recorded yet.',
-        meta: { tool: 'customer_summary', reasoning: 'Queried customers table scoped to your tenant.' },
-      };
-    }
-    return {
-      content: 'Here are your top customers by total spend (excluding cancelled/returned orders):',
-      meta: {
-        tool: 'customer_summary',
-        table: {
-          columns: ['Customer', 'Orders', 'Total Spend'],
-          rows: rows.map((r) => [r.name, String(r.orders), fmtMoney(r.total_spend, currency)]),
-        },
-        reasoning: 'Joined customers with non-cancelled/non-returned orders scoped to your workspace.',
-      },
-    };
-  }
-
-  // Default: sales summary
-  const summary = await toolSalesSummary(tenantId, timezone);
-  return {
-    content: `Here is your live sales snapshot (${timezone}): today you have ${fmtMoney(summary.sales_today, currency)} in sales, ${fmtMoney(summary.sales_week, currency)} this week, and ${fmtMoney(summary.sales_month, currency)} this month across ${summary.orders_month} orders.`,
-    meta: {
-      tool: 'sales_summary',
-      cards: [
-        { label: 'Today', value: fmtMoney(summary.sales_today, currency) },
-        { label: 'This Week', value: fmtMoney(summary.sales_week, currency) },
-        { label: 'This Month', value: fmtMoney(summary.sales_month, currency) },
-        { label: 'Pending Orders', value: String(summary.pending_orders || 0) },
-      ],
-      table: {
-        columns: ['Metric', 'Value'],
-        rows: [
-          ['Sales Today', fmtMoney(summary.sales_today, currency)],
-          ['Sales This Week (Mon–Sun)', fmtMoney(summary.sales_week, currency)],
-          ['Sales This Month', fmtMoney(summary.sales_month, currency)],
-          ['Sales Last Month', fmtMoney(summary.sales_last_month, currency)],
-          ['Orders This Month', String(summary.orders_month || 0)],
-          ['Pending Orders', String(summary.pending_orders || 0)],
-        ],
-      },
-      reasoning: `Calculated from orders table in timezone ${timezone}, excluding CANCELLED and RETURNED orders.`,
-    },
-  };
-}
-
-exports.listConversations = async (tenantId, userId) => {
   const { rows } = await query(
     `SELECT id, title, created_at, updated_at
        FROM ai_conversations
-      WHERE tenant_id = $1 AND user_id = $2
+      WHERE ${where}
       ORDER BY updated_at DESC
-      LIMIT 30`,
-    [tenantId, userId]
+      LIMIT 40`,
+    params
   );
   return rows;
 };
@@ -332,13 +41,24 @@ exports.getConversation = async (tenantId, userId, conversationId) => {
   if (!conv.rows[0]) throw new ApiError(404, 'Conversation not found', 'NOT_FOUND');
 
   const msgs = await query(
-    `SELECT id, role, content, meta, created_at
+    `SELECT id, role, content, meta, feedback, feedback_comment, created_at
        FROM ai_messages
       WHERE conversation_id = $1 AND tenant_id = $2
       ORDER BY created_at ASC, id ASC`,
     [conversationId, tenantId]
   );
   return { ...conv.rows[0], messages: msgs.rows };
+};
+
+exports.renameConversation = async (tenantId, userId, conversationId, title) => {
+  const { rows } = await query(
+    `UPDATE ai_conversations SET title = $4, updated_at = now()
+      WHERE id = $1 AND tenant_id = $2 AND user_id = $3
+      RETURNING id, title, created_at, updated_at`,
+    [conversationId, tenantId, userId, title]
+  );
+  if (!rows[0]) throw new ApiError(404, 'Conversation not found', 'NOT_FOUND');
+  return rows[0];
 };
 
 exports.deleteConversation = async (tenantId, userId, conversationId) => {
@@ -350,48 +70,353 @@ exports.deleteConversation = async (tenantId, userId, conversationId) => {
   return { id: rows[0].id, deleted: true };
 };
 
-exports.sendMessage = async (tenantId, userId, { conversationId, message }) => {
-  const usage = await getAndCheckUsage(tenantId, true);
+exports.setFeedback = async (tenantId, userId, messageId, { rating, comment = null }) => {
+  const { rows } = await query(
+    `UPDATE ai_messages m
+        SET feedback = $4::text,
+            feedback_comment = $5::text,
+            feedback_at = CASE WHEN $4::text IS NULL THEN NULL ELSE now() END
+       FROM ai_conversations c
+      WHERE m.id = $1 AND m.tenant_id = $2
+        AND c.id = m.conversation_id AND c.tenant_id = $2 AND c.user_id = $3
+        AND m.role = 'assistant'
+      RETURNING m.id, m.feedback, m.feedback_comment, m.feedback_at`,
+    [messageId, tenantId, userId, rating || null, comment ? String(comment).slice(0, 500) : null]
+  );
+  if (!rows[0]) throw new ApiError(404, 'Message not found', 'NOT_FOUND');
+  return rows[0];
+};
 
-  let convId = conversationId;
+// ------------------------------------------------------------------ engine selection
+function resolveEngineStatic(cfg) {
+  if (!cfg.enabled) return { engine: 'legacy', reason: 'kill_switch' };
+  if (!cfg.provider) return { engine: 'legacy', reason: 'not_configured' };
+  const provider = getProvider(cfg.provider);
+  if (!provider) return { engine: 'legacy', reason: 'unknown_provider' };
+  if (provider.name !== 'heuristic' && (!cfg.apiKey || !cfg.model)) {
+    return { engine: 'legacy', reason: 'not_configured' };
+  }
+  return { engine: 'ai', provider };
+}
+
+async function decideEngine(tenantId, plan) {
+  const cfg = getAiConfig(plan);
+  const base = resolveEngineStatic(cfg);
+  if (base.engine !== 'ai') return { ...base, cfg };
+  const budget = await traces.checkBudget(tenantId, plan);
+  if (budget.exceeded) return { engine: 'legacy', reason: 'budget_exceeded', cfg };
+  return { ...base, cfg, budget };
+}
+
+exports.getUsage = async (tenantId) => {
+  const ctx = await usageService.getTenantContext(tenantId);
+  const cfg = getAiConfig(ctx.plan);
+  const engine = resolveEngineStatic(cfg);
+  return {
+    used: ctx.used,
+    limit: ctx.limit,
+    month: ctx.month,
+    mode: engine.engine === 'ai' ? 'ai' : 'legacy',
+    provider: engine.engine === 'ai' ? cfg.provider : null,
+    model: engine.engine === 'ai' ? cfg.model : null,
+    fallbackActive: engine.engine !== 'ai',
+    fallbackReason: engine.engine !== 'ai' ? engine.reason : null,
+    rateLimitPerMin: cfg.rateLimitPerMin,
+  };
+};
+
+function chunkText(text, wordsPerChunk = 8) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const chunks = [];
+  for (let i = 0; i < words.length; i += wordsPerChunk) {
+    chunks.push(`${i > 0 ? ' ' : ''}${words.slice(i, i + wordsPerChunk).join(' ')}`);
+  }
+  return chunks;
+}
+
+async function loadHistory(tenantId, conversationId, excludeMessageId, limit) {
+  if (!limit) return [];
+  const { rows } = await query(
+    `SELECT role, content
+       FROM ai_messages
+      WHERE tenant_id = $1 AND conversation_id = $2 AND id <> $3 AND role IN ('user','assistant')
+      ORDER BY created_at DESC, id DESC
+      LIMIT $4`,
+    [tenantId, conversationId, excludeMessageId, limit]
+  );
+  return rows.reverse().map((r) => ({ role: r.role, content: String(r.content || '').slice(0, 4000) }));
+}
+
+async function saveAssistantMessage({ tenantId, conversationId, content, meta, mode, provider, model, latencyMs, tokensIn, tokensOut }) {
+  const { rows } = await query(
+    `INSERT INTO ai_messages
+       (tenant_id, conversation_id, role, content, meta, mode, provider, model, latency_ms, tokens_in, tokens_out)
+     VALUES ($1,$2,'assistant',$3,$4::jsonb,$5,$6,$7,$8,$9,$10)
+     RETURNING id, role, content, meta, feedback, created_at`,
+    [tenantId, conversationId, content, JSON.stringify(meta || {}), mode || null, provider || null, model || null, Math.round(latencyMs || 0), Math.round(tokensIn || 0), Math.round(tokensOut || 0)]
+  );
+  await query('UPDATE ai_conversations SET updated_at = now() WHERE id = $1 AND tenant_id = $2', [conversationId, tenantId]);
+  return rows[0];
+}
+
+function normalizeUser(userOrId) {
+  if (userOrId && typeof userOrId === 'object') return userOrId;
+  return { id: userOrId, role: 'manager' };
+}
+
+// Core chat orchestration. Streams events through onEvent(event, payload) when provided.
+async function runChat({ tenantId, user: userInput, conversationId, message, stream, onEvent = () => {}, signal }) {
+  const user = normalizeUser(userInput);
+  const emit = (event, payload) => {
+    try {
+      onEvent(event, payload);
+    } catch {
+      // never let a transport error break chat processing
+    }
+  };
+
+  // 1) Per-user rate limit + monthly tenant quota (atomic)
+  usageService.assertRateLimit(user.id);
+  const quota = await usageService.consumeQuota(tenantId);
+  const startedAt = Date.now();
+
+  // 2) Conversation + user message
+  let convId = conversationId || null;
   if (convId) {
     const check = await query(
       'SELECT id FROM ai_conversations WHERE id = $1 AND tenant_id = $2 AND user_id = $3',
-      [convId, tenantId, userId]
+      [convId, tenantId, user.id]
     );
     if (!check.rowCount) throw new ApiError(404, 'Conversation not found', 'NOT_FOUND');
   } else {
     const title = String(message).trim().slice(0, 60) || 'New conversation';
     const created = await query(
-      `INSERT INTO ai_conversations (tenant_id, user_id, title)
-       VALUES ($1, $2, $3) RETURNING id`,
-      [tenantId, userId, title]
+      `INSERT INTO ai_conversations (tenant_id, user_id, title) VALUES ($1, $2, $3) RETURNING id`,
+      [tenantId, user.id, title]
     );
     convId = created.rows[0].id;
   }
-
+  const cleanMessage = String(message).trim();
   const userMsgRes = await query(
     `INSERT INTO ai_messages (tenant_id, conversation_id, role, content)
      VALUES ($1, $2, 'user', $3)
      RETURNING id, role, content, meta, created_at`,
-    [tenantId, convId, String(message).trim()]
+    [tenantId, convId, cleanMessage]
   );
+  const userMessage = userMsgRes.rows[0];
 
-  const reply = await routeQuestion(tenantId, message, usage);
+  emit('meta', { conversationId: convId, userMessage });
 
-  const assistantMsgRes = await query(
-    `INSERT INTO ai_messages (tenant_id, conversation_id, role, content, meta)
-     VALUES ($1, $2, 'assistant', $3, $4::jsonb)
-     RETURNING id, role, content, meta, created_at`,
-    [tenantId, convId, reply.content, JSON.stringify(reply.meta || {})]
-  );
-
-  await query('UPDATE ai_conversations SET updated_at = now() WHERE id = $1', [convId]);
-
-  return {
-    conversationId: convId,
-    usage: { used: usage.used, limit: usage.limit, month: usage.month },
-    userMessage: userMsgRes.rows[0],
-    assistantMessage: assistantMsgRes.rows[0],
+  const ctx = {
+    tenantId,
+    userId: user.id,
+    role: user.role,
+    currency: quota.currency,
+    timezone: quota.timezone,
+    plan: quota.plan,
+    tenantName: quota.tenantName,
+    asOf: new Date().toISOString(),
   };
+  const usageOut = { used: quota.used, limit: quota.limit, month: quota.month };
+
+  // 3) Pre-LLM deterministic guard (cross-tenant / unsafe / write intent)
+  const guard = agent.preGuard(cleanMessage);
+  if (guard) {
+    const meta = { ...guard.meta, fallback: false, currency: ctx.currency, timezone: ctx.timezone, provider: null, model: null };
+    emit('status', { stage: 'done', label: 'Built-in safety check' });
+    for (const chunk of chunkText(guard.content, 12)) emit('token', { delta: chunk });
+    const latencyMs = Date.now() - startedAt;
+    const assistantMessage = await saveAssistantMessage({
+      tenantId, conversationId: convId, content: guard.content, meta, mode: 'guard', provider: null, model: null, latencyMs,
+    });
+    await traces.insertTrace({
+      tenantId, userId: user.id, conversationId: convId, messageId: assistantMessage.id,
+      mode: 'guard', status: 'ok', toolsUsed: [], latencyMs,
+    });
+    emit('done', { conversationId: convId, userMessage, assistantMessage, usage: usageOut });
+    return { conversationId: convId, usage: usageOut, userMessage, assistantMessage };
+  }
+
+  // 4) Engine selection: AI agent when configured + within budget, else built-in rule engine
+  const decision = await decideEngine(tenantId, quota.plan);
+  const cfg = decision.cfg;
+
+  const runLegacy = async ({ fallback, reason, errorCode }) => {
+    emit('status', { stage: fallback ? 'fallback' : 'legacy', label: fallback ? 'Built-in assistant (fallback)' : 'Built-in assistant' });
+    let reply;
+    try {
+      reply = await legacy.routeQuestion(tenantId, cleanMessage, { currency: ctx.currency, timezone: ctx.timezone });
+    } catch (err) {
+      console.error('[AI legacy] failed:', err?.message || err);
+      throw new ApiError(500, 'The assistant could not answer right now. Please try again.', 'AI_ERROR');
+    }
+    const meta = {
+      ...(reply.meta || {}),
+      mode: 'legacy',
+      provider: null,
+      model: null,
+      fallback: Boolean(fallback),
+      fallbackReason: reason || null,
+      currency: ctx.currency,
+      timezone: ctx.timezone,
+    };
+    for (const chunk of chunkText(reply.content, 10)) emit('token', { delta: chunk });
+    const latencyMs = Date.now() - startedAt;
+    const assistantMessage = await saveAssistantMessage({
+      tenantId, conversationId: convId, content: reply.content, meta, mode: 'legacy', provider: null, model: null, latencyMs,
+    });
+    await traces.insertTrace({
+      tenantId, userId: user.id, conversationId: convId, messageId: assistantMessage.id,
+      mode: 'legacy', status: fallback ? 'fallback' : 'ok', errorCode: errorCode || null,
+      fallbackReason: reason || null, toolsUsed: [], latencyMs,
+    });
+    emit('done', { conversationId: convId, userMessage, assistantMessage, usage: usageOut });
+    return { conversationId: convId, usage: usageOut, userMessage, assistantMessage };
+  };
+
+  if (decision.engine !== 'ai') {
+    return runLegacy({ fallback: true, reason: decision.reason, errorCode: null });
+  }
+
+  // 5) AI agent path. The primary provider is tried first; alternate configured providers
+  // (own key + own AI_MODEL_<PROVIDER>) are tried on provider/timeout/empty failures before
+  // dropping to the built-in fallback engine.
+  const attempts = [{ provider: decision.provider, cfg }];
+  for (const fb of cfg.fallbacks || []) {
+    const fbProvider = getProvider(fb.provider);
+    if (fbProvider) {
+      attempts.push({
+        provider: fbProvider,
+        cfg: { ...cfg, provider: fb.provider, model: fb.model, apiKey: fb.apiKey, baseUrl: fb.baseUrl },
+      });
+    }
+  }
+
+  const history = await loadHistory(tenantId, convId, userMessage.id, cfg.historyLimit);
+  let streamedContent = '';
+  const trackedOnEvent = (event, payload) => {
+    if (event === 'token' && payload?.delta) streamedContent += payload.delta;
+    emit(event, payload);
+  };
+
+  let outcome = null;
+  let lastError = null;
+  let lastAttempt = attempts[0];
+
+  try {
+    for (let i = 0; i < attempts.length; i += 1) {
+      const attempt = attempts[i];
+      lastAttempt = attempt;
+      if (i > 0) {
+        streamedContent = '';
+        emit('status', { stage: 'provider_fallback', label: `Trying alternate AI provider (${attempt.cfg.provider})` });
+      }
+      try {
+        const res = await agent.runAgent({
+          ctx,
+          history,
+          userMessage: cleanMessage,
+          cfg: attempt.cfg,
+          provider: attempt.provider,
+          stream: Boolean(stream && attempt.cfg.streaming),
+          onEvent: trackedOnEvent,
+          externalSignal: signal,
+        });
+        outcome = { res, attempt };
+        break;
+      } catch (err) {
+        lastError = err;
+        const code = err?.code || 'PROVIDER_ERROR';
+        if (code === 'ABORTED' || signal?.aborted) break;
+        const retryable = ['PROVIDER_ERROR', 'TIMEOUT', 'EMPTY_ANSWER'].includes(code);
+        if (!retryable || i === attempts.length - 1) break;
+        console.warn(`[AI provider] ${attempt.cfg.provider} failed (${code}): ${err?.message || err}; trying next provider`);
+      }
+    }
+
+    if (!outcome) throw lastError || Object.assign(new Error('AI provider failed'), { code: 'PROVIDER_ERROR' });
+
+    const { res } = outcome;
+    const latencyMs = Date.now() - startedAt;
+    const meta = {
+      ...res.meta,
+      currency: ctx.currency,
+      timezone: ctx.timezone,
+      latencyMs,
+    };
+    const assistantMessage = await saveAssistantMessage({
+      tenantId, conversationId: convId, content: res.content, meta, mode: 'ai',
+      provider: res.trace.provider, model: res.trace.model, latencyMs,
+      tokensIn: res.trace.tokensIn, tokensOut: res.trace.tokensOut,
+    });
+    const costUsd = estimateCostUsd(res.trace.model, res.trace.tokensIn, res.trace.tokensOut);
+    const traceId = await traces.insertTrace({
+      tenantId, userId: user.id, conversationId: convId, messageId: assistantMessage.id,
+      mode: 'ai', provider: res.trace.provider, model: res.trace.model, status: 'ok',
+      steps: res.trace.steps, toolsUsed: res.trace.toolsUsed,
+      tokensIn: res.trace.tokensIn, tokensOut: res.trace.tokensOut, costUsd, latencyMs,
+      grounding: res.trace.grounding,
+    });
+    if (traceId) await query('UPDATE ai_messages SET trace_id = $1 WHERE id = $2', [traceId, assistantMessage.id]);
+
+    emit('done', { conversationId: convId, userMessage, assistantMessage, usage: usageOut });
+    return { conversationId: convId, usage: usageOut, userMessage, assistantMessage };
+  } catch (err) {
+    const code = err?.code || 'PROVIDER_ERROR';
+    const providerName = lastAttempt?.cfg?.provider || lastAttempt?.provider?.name || null;
+    const modelName = lastAttempt?.cfg?.model || null;
+
+    // Client aborted (Stop button): persist partial answer if any, no fallback.
+    if (code === 'ABORTED' || signal?.aborted) {
+      const partial = streamedContent.trim();
+      let assistantMessage = null;
+      if (partial) {
+        const meta = {
+          mode: 'ai', provider: providerName, model: modelName, fallback: false, aborted: true,
+          tools: [], currency: ctx.currency, timezone: ctx.timezone,
+        };
+        assistantMessage = await saveAssistantMessage({
+          tenantId, conversationId: convId, content: partial, meta, mode: 'ai',
+          provider: providerName, model: modelName, latencyMs: Date.now() - startedAt,
+        });
+      }
+      await traces.insertTrace({
+        tenantId, userId: user.id, conversationId: convId, messageId: assistantMessage?.id || null,
+        mode: 'ai', provider: providerName, model: modelName, status: 'aborted',
+        errorCode: 'ABORTED', latencyMs: Date.now() - startedAt,
+      });
+      return { aborted: true, conversationId: convId, usage: usageOut, userMessage, assistantMessage };
+    }
+
+    // Provider/timeout/empty-answer failure -> built-in fallback; refund the AI query.
+    const reason = code === 'TIMEOUT' ? 'timeout' : code === 'EMPTY_ANSWER' ? 'empty_answer' : 'provider_error';
+    console.warn(`[AI fallback] ${reason}: ${err?.message || err}`);
+    const attemptedTools = [];
+    emit('fallback', {
+      reason,
+      message: reason === 'timeout' ? 'AI took too long — using built-in assistant.' : 'AI is unavailable — using built-in assistant.',
+    });
+    if (['provider_error', 'timeout', 'empty_answer'].includes(reason)) {
+      try {
+        await usageService.refundQuota(tenantId, quota.month);
+        usageOut.used = Math.max(0, usageOut.used - 1);
+      } catch {
+        // ignore refund failure
+      }
+    }
+    return runLegacy({ fallback: true, reason, errorCode: code });
+  }
+}
+
+exports.sendMessage = async (tenantId, user, { conversationId, message }) => {
+  return runChat({ tenantId, user, conversationId: conversationId || null, message, stream: false });
 };
+
+exports.sendMessageStream = async (tenantId, user, { conversationId, message }, { onEvent, signal } = {}) => {
+  return runChat({ tenantId, user, conversationId: conversationId || null, message, stream: true, onEvent, signal });
+};
+
+// Exported for tests / callers that used the legacy helpers directly.
+exports._legacy = legacy;
+exports._runChat = runChat;
+exports._tools = tools;

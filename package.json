@@ -10,9 +10,16 @@
     "seed:demo": "node scripts/seedDemo.js",
     "seed:test": "node scripts/seedTestCompanies.js",
     "seed:test:clear": "node scripts/seedTestCompanies.js clear",
-    "test": "jest --runInBand --forceExit"
+    "test": "jest --runInBand --forceExit",
+    "ai:check": "node scripts/aiCheck.js",
+    "eval:ai": "node scripts/evalAi.js --planner=heuristic",
+    "eval:ai:live": "node scripts/evalAi.js --planner=live",
+    "rag:backfill": "node scripts/ragBackfill.js"
   },
   "dependencies": {
+    "@arcjet/node": "^1.5.0",
+    "@sentry/node": "^11.29.0",
+    "arcjet": "^1.5.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

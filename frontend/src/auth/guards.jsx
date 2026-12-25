@@ -7,7 +7,7 @@ export function getOnboardingRedirect(user) {
   if (!user) return null;
   // F3: Soft email verification gate — only force redirect when server requires verification.
   // Otherwise users can enter onboarding/dashboard immediately with a persistent reminder banner.
-  if (user.emailVerificationRequired && !user.emailVerified) {
+  if ((user.emailVerificationRequired || (['owner', 'admin'].includes(user.role) && !user.onboardingCompleted)) && !user.emailVerified) {
     return '/onboarding/verify-email';
   }
   if (['owner', 'admin'].includes(user.role) && !user.onboardingCompleted) {
@@ -22,7 +22,8 @@ export function ProtectedRoute() {
 
   if (loading) return <Spinner fullScreen />;
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    // Logged-out visitors (including after logout) land on the landing page
+    return <Navigate to="/" state={{ from: location }} replace />;
   }
 
   const onboardingPath = getOnboardingRedirect(user);
@@ -38,10 +39,10 @@ export function OnboardingRoute() {
   const location = useLocation();
 
   if (loading) return <Spinner fullScreen />;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/" replace />;
 
   const isVerifyPage = location.pathname.startsWith('/onboarding/verify-email');
-  if (user.emailVerificationRequired && !user.emailVerified && !isVerifyPage) {
+  if (!user.emailVerified && !isVerifyPage && (user.emailVerificationRequired || (['owner', 'admin'].includes(user.role) && !user.onboardingCompleted))) {
     return <Navigate to="/onboarding/verify-email" replace />;
   }
 
@@ -57,7 +58,7 @@ export function RoleRoute({ roles, action }) {
   const { user, isAuthenticated, loading } = useAuth();
 
   if (loading) return <Spinner fullScreen />;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/" replace />;
 
   const allowedByRole = roles ? roles.includes(user?.role) : true;
   const allowedByAction = action ? can(user?.role, action) : true;

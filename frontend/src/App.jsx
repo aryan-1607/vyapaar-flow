@@ -9,8 +9,7 @@ import { AppLayout } from './layouts/AppLayout';
 import { OnboardingLayout } from './layouts/OnboardingLayout';
 
 // Eager core auth pages
-import { Login } from './pages/auth/Login';
-import { Signup } from './pages/auth/Signup';
+import { AuthPage } from './pages/auth/AuthPage';
 import { OAuthCallback } from './pages/auth/OAuthCallback';
 import { ForgotPassword } from './pages/auth/ForgotPassword';
 import { ResetPassword } from './pages/auth/ResetPassword';
@@ -37,6 +36,7 @@ const OrderDetail = lazy(() => import('./pages/orders/OrderDetail').then((m) => 
 const Invoice = lazy(() => import('./pages/orders/Invoice').then((m) => ({ default: m.Invoice })));
 const AiInsights = lazy(() => import('./pages/ai/AiInsights').then((m) => ({ default: m.AiInsights })));
 const AiChat = lazy(() => import('./pages/ai/AiChat').then((m) => ({ default: m.AiChat })));
+const AiDocuments = lazy(() => import('./pages/ai/AiDocuments').then((m) => ({ default: m.AiDocuments })));
 const Team = lazy(() => import('./pages/team/Team').then((m) => ({ default: m.Team })));
 const Forbidden = lazy(() => import('./pages/system/Forbidden').then((m) => ({ default: m.Forbidden })));
 const NotFound = lazy(() => import('./pages/system/NotFound').then((m) => ({ default: m.NotFound })));
@@ -47,13 +47,13 @@ function HomeRoute() {
   if (loading) {
     return (
       <div
-        className="flex min-h-screen items-center justify-center bg-[#050E1C] px-4"
+        className="flex min-h-screen items-center justify-center bg-[#FBF3E4] px-4 dark:bg-[#050E1C]"
         role="status"
         aria-live="polite"
         aria-label="Checking session"
       >
         <div className="flex flex-col items-center gap-3">
-          <div className="h-1 w-32 overflow-hidden rounded-full bg-[#FBF3E4]/15">
+          <div className="h-1 w-32 overflow-hidden rounded-full bg-[#050E1C]/10 dark:bg-[#FBF3E4]/15">
             <div className="animate-loading-bar h-full w-2/5 rounded-full bg-[#FF6F61]" />
           </div>
           <span className="sr-only">Loading VyaparFlow</span>
@@ -69,7 +69,7 @@ function HomeRoute() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#050E1C]" aria-busy="true" aria-label="Loading VyaparFlow" />
+        <div className="min-h-screen bg-[#FBF3E4] dark:bg-[#050E1C]" aria-busy="true" aria-label="Loading VyaparFlow" />
       }
     >
       <Landing />
@@ -86,9 +86,12 @@ export default function App() {
 
           {/* Public auth routes */}
           <Route element={<PublicOnlyRoute />}>
+            {/* Shared layout route keeps AuthPage mounted across /login <-> /signup so the panel transition can play */}
+            <Route element={<AuthPage />}>
+              <Route path="/login" />
+              <Route path="/signup" />
+            </Route>
             <Route element={<AuthLayout />}>
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<Signup />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
             </Route>
@@ -139,6 +142,7 @@ export default function App() {
               <Route element={<RoleRoute roles={['owner', 'admin', 'manager']} />}>
                 <Route path="/ai/insights" element={<AiInsights />} />
                 <Route path="/ai/chat" element={<AiChat />} />
+                <Route path="/ai/documents" element={<AiDocuments />} />
               </Route>
 
               {/* Team: owner & admin only */}

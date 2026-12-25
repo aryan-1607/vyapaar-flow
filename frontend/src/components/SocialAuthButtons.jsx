@@ -12,7 +12,7 @@ import { FormField } from './FormField';
 
 function GoogleIcon() {
   return (
-    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
@@ -33,7 +33,12 @@ function GoogleIcon() {
   );
 }
 
-export function SocialAuthButtons({ redirectTo = '/dashboard', companyName = '' }) {
+export function SocialAuthButtons({
+  redirectTo = '/dashboard',
+  companyName = '',
+  label = 'Or continue with',
+  disabled = false,
+}) {
   const { devOAuthLogin } = useAuth();
   const navigate = useNavigate();
   const [devModalOpen, setDevModalOpen] = useState(false);
@@ -94,21 +99,12 @@ export function SocialAuthButtons({ redirectTo = '/dashboard', companyName = '' 
   };
 
   return (
-    <div className="mt-5">
-      <div className="relative my-5">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-slate-200 dark:border-slate-800" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-white dark:bg-slate-900 px-2 text-slate-400 dark:text-slate-500">or</span>
-        </div>
+    <>
+      <div className="auth-divider">
+        <span>{label}</span>
       </div>
 
-      <button
-        type="button"
-        onClick={startGoogleOAuth}
-        className="btn-secondary w-full justify-center py-2.5"
-      >
+      <button type="button" onClick={startGoogleOAuth} disabled={disabled} className="auth-social-btn">
         <GoogleIcon />
         <span>Continue with Google</span>
       </button>
@@ -165,6 +161,6 @@ export function SocialAuthButtons({ redirectTo = '/dashboard', companyName = '' 
           </div>
         </form>
       </Modal>
-    </div>
+    </>
   );
 }

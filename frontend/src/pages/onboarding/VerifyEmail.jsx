@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, Edit2, Eye, EyeOff, Mail, Send, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -10,6 +10,7 @@ import { getErrorMessage } from '../../utils/errors';
 export function VerifyEmail() {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const initialTarget = user?.pendingEmail || user?.email || '';
   const [editingEmail, setEditingEmail] = useState(false);
@@ -21,6 +22,7 @@ export function VerifyEmail() {
   const [resendSeconds, setResendSeconds] = useState(0);
   const [serverError, setServerError] = useState('');
   const inputRefs = useRef([]);
+  const autoSentRef = useRef(false);
 
   useEffect(() => {
     document.title = 'Verify Email — VyaparFlow';
@@ -32,7 +34,6 @@ export function VerifyEmail() {
     return () => clearTimeout(t);
   }, [resendSeconds]);
 
-  // F3: OTP is ONLY sent when user explicitly clicks the button (no auto-send on refresh/revisit)
   const sendOtpMutation = useMutation({
     mutationFn: (targetEmail) => authApi.sendOtp({ email: targetEmail }),
     onSuccess: (res) => {
@@ -54,6 +55,18 @@ export function VerifyEmail() {
       toast.error(msg);
     },
   });
+
+  useEffect(() => {
+    if (autoSentRef.current) return;
+    if (!user?.emailVerified && initialTarget && (location.state?.autoSendOtp || !user?.onboardingCompleted)) {
+      autoSentRef.current = true;
+      sendOtpMutation.mutate(initialTarget);
+      if (location.state?.autoSendOtp) {
+        // Clear navigation state so manual refreshes don't re-send automatically
+        navigate(location.pathname, { replace: true, state: {} });
+      }
+    }
+  }, [location.state, location.pathname, navigate, user?.emailVerified, user?.onboardingCompleted, initialTarget]);
 
   const verifyOtpMutation = useMutation({
     mutationFn: (otp) => authApi.verifyOtp({ otp }),
@@ -78,15 +91,6 @@ export function VerifyEmail() {
       toast.error(msg);
     },
   });
-
-  const handleSkipToApp = () => {
-    const canConfigOrg = ['owner', 'admin'].includes(user?.role);
-    if (canConfigOrg && !user?.onboardingCompleted) {
-      navigate('/onboarding/organization', { replace: true });
-    } else {
-      navigate('/dashboard', { replace: true });
-    }
-  };
 
   const handleSendEmailSubmit = (e) => {
     e?.preventDefault();
@@ -291,17 +295,6 @@ export function VerifyEmail() {
                     ? `Resend available in ${resendSeconds}s`
                     : 'Send 8-Digit Verification Code'}
               </button>
-
-              {!user?.emailVerificationRequired && (
-                <button
-                  type="button"
-                  onClick={handleSkipToApp}
-                  className="btn-secondary w-full py-2.5"
-                >
-                  Skip for now &amp; continue
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              )}
             </div>
           ) : (
             <form onSubmit={handleVerifySubmit} className="space-y-5">
@@ -387,16 +380,6 @@ export function VerifyEmail() {
                 <CheckCircle2 className="h-4 w-4" />
                 {verifyOtpMutation.isPending ? 'Verifying...' : 'Verify & Continue'}
               </button>
-
-              {!user?.emailVerificationRequired && (
-                <button
-                  type="button"
-                  onClick={handleSkipToApp}
-                  className="btn-secondary w-full"
-                >
-                  Continue without verifying for now
-                </button>
-              )}
             </form>
           )}
         </div>

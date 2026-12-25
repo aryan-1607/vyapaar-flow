@@ -14,6 +14,7 @@ import {
   X,
   Sparkles,
   Bot,
+  FileText,
   MailWarning,
   KeyRound,
 } from 'lucide-react';
@@ -44,6 +45,7 @@ export function AppLayout() {
       ? [
           { to: '/ai/insights', label: 'AI Insights', icon: Sparkles },
           { to: '/ai/chat', label: 'AI Assistant', icon: Bot },
+          { to: '/ai/documents', label: 'AI Documents', icon: FileText },
         ]
       : []),
     ...(can(user?.role, 'team:manage') ? [{ to: '/team', label: 'Team', icon: UserCog }] : []),
@@ -52,7 +54,7 @@ export function AppLayout() {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   const renderLinks = (onClickItem) => (
@@ -67,8 +69,8 @@ export function AppLayout() {
             className={({ isActive }) =>
               `flex items-center justify-between rounded-lg px-3 py-2 text-sm font-bold transition ${
                 isActive
-                  ? 'bg-[#FF6F61]/18 text-[#FFA196] ring-1 ring-[#FF6F61]/30'
-                  : 'text-[#FBF3E4]/80 hover:bg-white/8 hover:text-[#FBF3E4]'
+                  ? 'bg-[#FF6F61]/12 text-[#B8382B] ring-1 ring-[#FF6F61]/35 dark:bg-[#FF6F61]/18 dark:text-[#FFA196] dark:ring-[#FF6F61]/30'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#FBF3E4]/80 dark:hover:bg-white/8 dark:hover:text-[#FBF3E4]'
               }`
             }
           >
@@ -90,10 +92,10 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#050E1C] text-[#FBF3E4] md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto print:hidden">
-        <div className="border-b border-white/10 px-5 py-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FBF3E4]/60">Company</p>
-          <p className="mt-0.5 truncate text-base font-bold text-[#FBF3E4]" title={user?.tenantName}>
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white text-slate-900 dark:border-white/10 dark:bg-[#050E1C] dark:text-[#FBF3E4] md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto print:hidden">
+        <div className="border-b border-slate-200 px-5 py-4 dark:border-white/10">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#FBF3E4]/60">Company</p>
+          <p className="mt-0.5 truncate text-base font-bold text-slate-900 dark:text-[#FBF3E4]" title={user?.tenantName}>
             {user?.tenantName || 'Workspace'}
           </p>
         </div>
@@ -104,11 +106,11 @@ export function AppLayout() {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 flex md:hidden print:hidden">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMobileOpen(false)} />
-          <aside className="relative z-10 flex w-64 flex-col bg-[#050E1C] text-[#FBF3E4] shadow-xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+          <aside className="relative z-10 flex w-64 flex-col bg-white text-slate-900 shadow-xl dark:bg-[#050E1C] dark:text-[#FBF3E4]">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/10">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FBF3E4]/60">Company</p>
-                <p className="mt-0.5 truncate text-base font-bold text-[#FBF3E4]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#FBF3E4]/60">Company</p>
+                <p className="mt-0.5 truncate text-base font-bold text-slate-900 dark:text-[#FBF3E4]">
                   {user?.tenantName || 'Workspace'}
                 </p>
               </div>
@@ -116,7 +118,7 @@ export function AppLayout() {
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close menu"
-                className="rounded-lg p-1 text-[#FBF3E4]/75 hover:bg-white/10 hover:text-[#FBF3E4]"
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-[#FBF3E4]/75 dark:hover:bg-white/10 dark:hover:text-[#FBF3E4]"
               >
                 <X className="h-5 w-5" />
               </button>

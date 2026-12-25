@@ -21,10 +21,4 @@ async function start() {
 }
 
 start();
-app.get("/api/health", (req, res) => {
-    res.status(200).json({
-        success: true,
-        message: "Server is healthy"
-    });
-});
 

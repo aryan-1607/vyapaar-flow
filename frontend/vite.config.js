@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+     allowedHosts: ['bat-rica-dim-other.trycloudflare.com'],
     port: 5173,
     proxy: {
       '/api': {

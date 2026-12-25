@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import { ArrowRight, Mail, Phone, UserRound } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { getOnboardingRedirect } from '../../auth/guards';
-import { FormField } from '../../components/FormField';
 import { SocialAuthButtons } from '../../components/SocialAuthButtons';
 import { getErrorMessage } from '../../utils/errors';
+import { AuthField, PasswordField } from './AuthField';
 
 const COUNTRY_CODES = [
   { code: '+91', flag: '🇮🇳' },
@@ -17,15 +18,12 @@ const COUNTRY_CODES = [
   { code: '+49', flag: '🇩🇪' },
 ];
 
-export function Signup() {
+export function SignupForm({ interactive = true }) {
   const { signup } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [serverError, setServerError] = useState('');
   const [countryCode, setCountryCode] = useState('+91');
-
-  useEffect(() => {
-    document.title = 'Create Account — VyaparFlow';
-  }, []);
 
   const {
     register,
@@ -55,29 +53,34 @@ export function Signup() {
         phone: fullPhone,
         password: values.password,
       });
-      navigate(getOnboardingRedirect(me) || '/onboarding/verify-email', { replace: true });
+      if (!me?.emailVerified) {
+        navigate('/onboarding/verify-email', { replace: true, state: { autoSendOtp: true } });
+      } else {
+        navigate(getOnboardingRedirect(me) || '/dashboard', { replace: true });
+      }
     } catch (err) {
       setServerError(getErrorMessage(err));
     }
   };
 
   return (
-    <div>
-      <h2 className="mb-1 text-lg font-semibold text-slate-900 dark:text-slate-100">Create your account</h2>
-      <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">Enter your details to get started.</p>
+    <div className="auth-form-pane">
+      <h1 className="auth-form-heading">Create Account</h1>
+      <p className="auth-form-sub">Create your account in a few quick steps.</p>
 
       {serverError && (
-        <div className="mb-4 rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300">
+        <div className="auth-alert" role="alert">
           {serverError}
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          label="Full name"
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="auth-form">
+        <AuthField
+          label="Full Name"
           type="text"
           autoComplete="name"
           placeholder="e.g. Aryan Sharma"
+          icon={UserRound}
           error={errors.ownerName?.message}
           {...register('ownerName', {
             required: 'Required',
@@ -85,23 +88,30 @@ export function Signup() {
           })}
         />
 
-        <FormField
-          label="Email"
+        <AuthField
+          label="Work Email"
           type="email"
           autoComplete="email"
           placeholder="you@company.com"
+          icon={Mail}
           error={errors.email?.message}
           {...register('email', { required: 'Required' })}
         />
 
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Mobile number</label>
-          <div className="flex gap-2">
+        <AuthField
+          label="Mobile number"
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          placeholder="98765 43210"
+          icon={Phone}
+          error={errors.phone?.message}
+          prefix={
             <select
               value={countryCode}
               onChange={(e) => setCountryCode(e.target.value)}
               aria-label="Country code"
-              className="input w-28 shrink-0"
+              className="auth-phone-prefix"
             >
               {COUNTRY_CODES.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -109,31 +119,20 @@ export function Signup() {
                 </option>
               ))}
             </select>
-            <input
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              placeholder="98765 43210"
-              className={`input flex-1 ${errors.phone ? 'input-error' : ''}`}
-              {...register('phone', {
-                required: 'Required',
-                validate: (val) => {
-                  const d = val.replace(/\D/g, '');
-                  return (d.length >= 7 && d.length <= 15) || 'Enter a valid mobile number (7–15 digits)';
-                },
-              })}
-            />
-          </div>
-          {errors.phone && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.phone.message}</p>}
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Used for account recovery &amp; order alerts.</p>
-        </div>
+          }
+          {...register('phone', {
+            required: 'Required',
+            validate: (val) => {
+              const d = val.replace(/\D/g, '');
+              return (d.length >= 7 && d.length <= 15) || 'Enter a valid mobile number (7–15 digits)';
+            },
+          })}
+        />
 
-        <FormField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="new-password"
-          placeholder="••••••••"
-          hint="At least 8 characters"
+          placeholder="At least 8 characters"
           error={errors.password?.message}
           {...register('password', {
             required: 'Required',
@@ -142,11 +141,10 @@ export function Signup() {
           })}
         />
 
-        <FormField
+        <PasswordField
           label="Confirm password"
-          type="password"
           autoComplete="new-password"
-          placeholder="••••••••"
+          placeholder="Re-enter your password"
           error={errors.confirmPassword?.message}
           {...register('confirmPassword', {
             required: 'Required',
@@ -154,17 +152,18 @@ export function Signup() {
           })}
         />
 
-        <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
-          {isSubmitting ? 'Creating account...' : 'Create Account'}
+        <button type="submit" disabled={isSubmitting} className="auth-submit">
+          <span>{isSubmitting ? 'Creating account...' : 'Create Account'}</span>
+          {!isSubmitting && <ArrowRight className="auth-btn-icon" aria-hidden="true" />}
         </button>
       </form>
 
-      <SocialAuthButtons mode="signup" />
+      <SocialAuthButtons label="Or sign up with" disabled={isSubmitting || !interactive} />
 
-      <p className="mt-5 text-center text-sm text-slate-600 dark:text-slate-400">
-        Already have an account?{' '}
-        <Link to="/login" className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
-          Login
+      <p className="auth-alt">
+        Already registered?{' '}
+        <Link to="/login" state={location.state} className="auth-alt-link" tabIndex={interactive ? undefined : -1}>
+          Sign in instead
         </Link>
       </p>
     </div>

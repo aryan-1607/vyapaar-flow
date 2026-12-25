@@ -1,4 +1,5 @@
-import { GODOWN_RACKS } from './godownData';
+import { GODOWN_PALETTES, GODOWN_RACKS } from './godownData';
+import { useTheme } from '../../theme/ThemeContext';
 
 function IsoBox({ x, y, w = 24, h = 14, d = 26, top = '#D8A273', left = '#C68B59', right = '#99643A', stroke = '#030A1466' }) {
   const topPts = `${x},${y - h} ${x + w},${y} ${x},${y + h} ${x - w},${y}`;
@@ -14,8 +15,9 @@ function IsoBox({ x, y, w = 24, h = 14, d = 26, top = '#D8A273', left = '#C68B59
 }
 
 /**
- * Static dark-navy godown illustration shown before the lazy-loaded Three.js canvas
+ * Static godown illustration shown before the lazy-loaded Three.js canvas
  * mounts, and permanently for reduced-motion, no-WebGL, or low-power devices.
+ * It follows the active theme: sunlit cream in light mode, night navy in dark.
  */
 export function GodownFallbackSvg({
   variant = 'hero',
@@ -23,8 +25,10 @@ export function GodownFallbackSvg({
   selectedRackId = null,
   onSelectRack = null,
   className = '',
-  ariaLabel = 'Dark-navy godown lit by a soft coral spotlight showing racks, cartons, low-stock amber shelf, green dispatch bay, and invoice slip.',
+  ariaLabel = 'Theme-aware godown lit by a soft coral spotlight showing racks, cartons, low-stock amber shelf, green dispatch bay, and invoice slip.',
 }) {
+  const { isDark } = useTheme();
+  const svg = GODOWN_PALETTES[isDark ? 'dark' : 'light'].svg;
   const isPostOrder = variant === 'hero' ? true : stepIndex >= 1;
   const isInvoiceOut = variant === 'hero' ? true : stepIndex >= 2;
   const isLowAmber = variant === 'hero' ? true : stepIndex >= 3;
@@ -44,9 +48,9 @@ export function GodownFallbackSvg({
     >
       <defs>
         <radialGradient id="vf-torch-glow" cx="56%" cy="44%" r="48%">
-          <stop offset="0%" stopColor="#FF6F61" stopOpacity="0.28" />
-          <stop offset="60%" stopColor="#FF6F61" stopOpacity="0.06" />
-          <stop offset="100%" stopColor="#050E1C" stopOpacity="0" />
+          <stop offset="0%" stopColor={svg.glowStart} stopOpacity={svg.glowStartOpacity} />
+          <stop offset="60%" stopColor={svg.glowMid} stopOpacity={svg.glowMidOpacity} />
+          <stop offset="100%" stopColor={svg.glowEnd} stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -54,21 +58,21 @@ export function GodownFallbackSvg({
       <rect width="640" height="460" fill="url(#vf-torch-glow)" />
 
       <g transform="translate(300, 262)">
-        {/* Dark navy floor slab */}
-        <polygon points="0,-135 245,0 0,135 -245,0" fill="#0B1D38" stroke="#1B3559" strokeWidth="1.5" />
-        <polygon points="0,135 245,0 245,18 0,153" fill="#061124" />
-        <polygon points="0,135 -245,0 -245,18 0,153" fill="#030A16" />
+        {/* Concrete floor slab (navy at night, warm cream in daylight) */}
+        <polygon points="0,-135 245,0 0,135 -245,0" fill={svg.floorTop} stroke={svg.floorStroke} strokeWidth="1.5" />
+        <polygon points="0,135 245,0 245,18 0,153" fill={svg.floorLeft} />
+        <polygon points="0,135 -245,0 -245,18 0,153" fill={svg.floorRight} />
 
         {/* Aisle guide lines */}
-        <line x1="-130" y1="0" x2="115" y2="-135" stroke="#FBF3E4" strokeOpacity="0.1" strokeWidth="1.5" strokeDasharray="6 6" />
-        <line x1="-60" y1="100" x2="160" y2="-22" stroke="#FBF3E4" strokeOpacity="0.1" strokeWidth="1.5" strokeDasharray="6 6" />
+        <line x1="-130" y1="0" x2="115" y2="-135" stroke={svg.guide} strokeOpacity={svg.guideOpacity} strokeWidth="1.5" strokeDasharray="6 6" />
+        <line x1="-60" y1="100" x2="160" y2="-22" stroke={svg.guide} strokeOpacity={svg.guideOpacity} strokeWidth="1.5" strokeDasharray="6 6" />
 
         {/* Dispatch bay pad */}
         <polygon
           points="75,38 158,-8 208,20 125,66"
-          fill={isFulfilled ? '#1F9D6B' : '#FF6F61'}
-          fillOpacity={isFulfilled ? '0.28' : '0.14'}
-          stroke={isFulfilled ? '#1F9D6B' : '#FF6F61'}
+          fill={isFulfilled ? '#1F9D6B' : svg.bayIdle}
+          fillOpacity={isFulfilled ? '0.28' : svg.bayIdleOpacity}
+          stroke={isFulfilled ? '#1F9D6B' : svg.bayStroke}
           strokeWidth="2"
         />
 
@@ -79,9 +83,9 @@ export function GodownFallbackSvg({
         >
           <polygon
             points="-135,-36 -83,-65 -42,-42 -94,-13"
-            fill={isLowAmber ? '#F5A524' : '#142A4A'}
-            fillOpacity={isLowAmber ? '0.35' : '0.3'}
-            stroke={selectedRackId === 'A1' ? '#FF6F61' : isLowAmber ? '#F5A524' : '#274770'}
+            fill={isLowAmber ? '#F5A524' : svg.rackPad}
+            fillOpacity={isLowAmber ? '0.35' : svg.rackPadOpacity}
+            stroke={selectedRackId === 'A1' ? '#FF6F61' : isLowAmber ? '#F5A524' : svg.rackStroke}
             strokeWidth={selectedRackId === 'A1' ? '2.5' : '1.5'}
           />
           <IsoBox
@@ -124,7 +128,7 @@ export function GodownFallbackSvg({
             points="-52,42 0,13 41,36 -11,65"
             fill="#F5A524"
             fillOpacity="0.28"
-            stroke={selectedRackId === 'B1' ? '#FF6F61' : '#F5A524'}
+            stroke={selectedRackId === 'B1' ? '#FF6F61' : svg.lowPadStroke}
             strokeWidth="1.8"
           />
           <IsoBox x={-16} y={16} w={20} h={11} d={20} top="#F8BD5A" left="#F5A524" right="#CC810B" />

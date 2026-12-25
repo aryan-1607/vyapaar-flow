@@ -526,7 +526,7 @@ exports.me = async (tenantId, userId) => {
     jobTitle: r.job_title || '',
     bio: r.bio || '',
     avatarUrl,
-    theme: r.theme === 'dark' ? 'dark' : 'light',
+    theme: r.theme === 'light' ? 'light' : 'dark',
     hasPassword: r.has_password,
     linkedProviders: r.linked_providers || [],
     tenantName: r.tenant_name,
