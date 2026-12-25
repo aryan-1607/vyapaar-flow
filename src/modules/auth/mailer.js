@@ -26,7 +26,43 @@ async function deliverEmail({ to, subject, text, html, meta = {} }) {
     return { provider: 'test' };
   }
 
-  // 1. SMTP (Gmail App Password, Outlook, Brevo, Mailtrap, etc.)
+  // 1. Resend HTTP API (preferred — works over HTTPS on Render/cloud hosts where SMTP ports are blocked)
+  if (env.resendApiKey) {
+    try {
+      const fromAddress =
+        env.smtpFrom && !env.smtpFrom.toLowerCase().includes('@gmail.com')
+          ? env.smtpFrom
+          : 'VyaparFlow <onboarding@resend.dev>';
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [to],
+          subject,
+          text,
+          html,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || 'Resend error');
+      }
+      return { provider: 'resend', id: data.id };
+    } catch (err) {
+      console.error('[Mailer] Resend error:', err?.message || err);
+      throw new ApiError(
+        502,
+        'Unable to send email right now. Please try again later.',
+        'EMAIL_DELIVERY_FAILED'
+      );
+    }
+  }
+
+  // 2. SMTP fallback (Gmail App Password, Outlook, Brevo, Mailtrap, etc.)
   if (env.smtpUser && env.smtpPass) {
     const transporter = nodemailer.createTransport({
       host: env.smtpHost,
@@ -48,37 +84,6 @@ async function deliverEmail({ to, subject, text, html, meta = {} }) {
       });
       return { provider: 'smtp', messageId: info.messageId };
     } catch (err) {
-      throw new ApiError(
-        502,
-        'Unable to send email right now. Please try again later.',
-        'EMAIL_DELIVERY_FAILED'
-      );
-    }
-  }
-
-  // 2. Resend HTTP API
-  if (env.resendApiKey) {
-    try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.resendApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: env.smtpFrom || 'VyaparFlow <onboarding@resend.dev>',
-          to: [to],
-          subject,
-          text,
-          html,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.message || 'Resend error');
-      }
-      return { provider: 'resend', id: data.id };
-    } catch {
       throw new ApiError(
         502,
         'Unable to send email right now. Please try again later.',
