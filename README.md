@@ -44,17 +44,13 @@ Orders, inventory, customers, invoices, and an LLM-powered business assistant in
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    U[User Browser] -->|HTTPS| V[Vercel Frontend<br/>React + Vite]
-    V -->|REST + SSE<br/>Bearer JWT + HttpOnly Cookie| R[Render API<br/>Node.js + Express]
-    R --> AJ[Arcjet LIVE<br/>Shield WAF · Bot · Rate Limit]
-    R --> DB[(Neon PostgreSQL<br/>Shared DB · tenant_id Isolation)]
-    R --> BR[Brevo HTTP API<br/>OTP · Reset · Invites]
-    R --> AI[LLM Failover Chain<br/>Groq → Gemini → OpenRouter]
-    R --> SN[Sentry<br/>Real-time Errors]
-    BS[Better Stack<br/>Uptime 24/7] -.->|/health every 3m| R
-```
+<p align="center">
+  <a href="docs/architecture.png">
+    <img src="docs/architecture.png" alt="VyaparFlow System Architecture" width="100%" />
+  </a>
+</p>
+
+<p align="center"><sub>Click the diagram to open it at full resolution.</sub></p>
 
 ---
 
