@@ -45,8 +45,8 @@ Orders, inventory, customers, invoices, and an LLM-powered business assistant in
 ## Architecture
 
 <p align="center">
-  <a href="docs/architecture.png">
-    <img src="docs/architecture.png" alt="VyaparFlow System Architecture" width="100%" />
+  <a href="docs/vyapaar_architecture.png">
+    <img src="docs/vyapaar_architecture.png" alt="VyaparFlow System Architecture" width="100%" />
   </a>
 </p>
 
