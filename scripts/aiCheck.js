@@ -242,7 +242,8 @@ async function main() {
 
   console.log('');
   for (const p of selected) {
-    console.log(`${p.provider}: model=${p.model || '(none)'} base=${p.baseUrl || '(none)'} key=${mask(p.apiKey)}`);
+    const keyStatus = p.apiKey ? 'configured' : '(none)';
+    console.log(`${p.provider}: model=${p.model || '(none)'} base=${p.baseUrl || '(none)'} key=${keyStatus}`);
   }
 
   if (selected.length === 1 && selected[0].provider === 'heuristic') {

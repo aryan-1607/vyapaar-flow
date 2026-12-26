@@ -9,12 +9,18 @@ function permissionsPolicy(_req, res, next) {
   next();
 }
 
+function stripTrailingSlashes(str) {
+  let end = str.length;
+  while (end > 0 && str.charCodeAt(end - 1) === 47) end -= 1;
+  return str.slice(0, end);
+}
+
 // CSRF defense-in-depth for cookie-authenticated state-changing requests.
 // Verifies that Origin (or Referer) matches an allowed origin when cookies are present.
 function createCsrfOriginCheck(allowedOrigins) {
   const allowAll = allowedOrigins === '*' || allowedOrigins === true;
   const originList = Array.isArray(allowedOrigins)
-    ? allowedOrigins.map((o) => String(o).replace(/\/+$/, '').toLowerCase())
+    ? allowedOrigins.map((o) => stripTrailingSlashes(String(o)).toLowerCase())
     : [];
 
   return function csrfOriginCheck(req, res, next) {
@@ -37,7 +43,7 @@ function createCsrfOriginCheck(allowedOrigins) {
     let requestOrigin = '';
 
     if (rawOrigin) {
-      requestOrigin = String(rawOrigin).replace(/\/+$/, '').toLowerCase();
+      requestOrigin = stripTrailingSlashes(String(rawOrigin)).toLowerCase();
     } else if (rawReferer) {
       try {
         requestOrigin = new URL(rawReferer).origin.toLowerCase();

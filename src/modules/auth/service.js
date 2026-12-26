@@ -11,8 +11,14 @@ const OTP_COOLDOWN_SECONDS = 60;
 const OTP_MAX_PER_HOUR = 5;
 const OTP_MAX_ATTEMPTS = 5;
 
-const slugify = (s) =>
-  s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'org';
+const slugify = (s) => {
+  const cleaned = s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  let start = 0;
+  let end = cleaned.length;
+  while (start < end && cleaned.charCodeAt(start) === 45) start += 1;
+  while (end > start && cleaned.charCodeAt(end - 1) === 45) end -= 1;
+  return cleaned.slice(start, end).slice(0, 40) || 'org';
+};
 
 const sha256 = (val) => crypto.createHash('sha256').update(String(val)).digest('hex');
 

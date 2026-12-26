@@ -56,7 +56,8 @@ const allowedOrigins = typeof env.corsOrigin === 'string'
   : env.corsOrigin;
 
 app.use(cors({
-  origin: allowedOrigins === '*' ? true : allowedOrigins,
+  // Never reflect arbitrary origins when credentials: true is enabled
+  origin: allowedOrigins === '*' ? false : allowedOrigins,
   credentials: true,
 }));
 

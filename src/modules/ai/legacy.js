@@ -115,7 +115,7 @@ async function routeQuestion(tenantId, message, { currency, timezone }) {
   }
 
   // Low stock / out of stock
-  if (/(low\s*stock|out\s*of\s*stock|stockout|empty\s*stock|kitne\s*product.*low|kam\s*stock)/i.test(q)) {
+  if (/(low\s*stock|out\s*of\s*stock|stockout|empty\s*stock|kitne\s+product\b[^.!?]{0,60}\blow|kam\s*stock)/i.test(q)) {
     const rows = await toolLowStock(tenantId);
     if (!rows.length) {
       return {
