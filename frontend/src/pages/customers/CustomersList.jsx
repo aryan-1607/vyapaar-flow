@@ -5,6 +5,7 @@ import { Plus, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { customersApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { can } from '../../utils/permissions';
 import { getErrorMessage } from '../../utils/errors';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -15,6 +16,7 @@ import { CustomerFormModal } from './CustomerFormModal';
 
 export function CustomersList() {
   const { user } = useAuth();
+  const { t, isHindi } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -72,20 +74,20 @@ export function CustomersList() {
   const columns = [
     {
       key: 'name',
-      header: 'Name',
+      header: t('common.name'),
       render: (r) => (
         <Link to={`/customers/${r.id}`} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
           {r.name}
         </Link>
       ),
     },
-    { key: 'email', header: 'Email', render: (r) => r.email || '-' },
-    { key: 'phone', header: 'Phone', render: (r) => r.phone || '-' },
+    { key: 'email', header: t('common.email'), render: (r) => r.email || '-' },
+    { key: 'phone', header: t('common.phone'), render: (r) => r.phone || '-' },
     ...(canWrite || canDelete
       ? [
           {
             key: 'actions',
-            header: 'Actions',
+            header: t('common.actions'),
             isAction: true,
             render: (r) => (
               <div className="flex items-center gap-3">
@@ -98,7 +100,7 @@ export function CustomersList() {
                     }}
                     className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                   >
-                    Edit
+                    {t('common.edit')}
                   </button>
                 )}
                 {canDelete && (
@@ -107,7 +109,7 @@ export function CustomersList() {
                     onClick={() => setDeleteTarget(r)}
                     className="text-xs font-medium text-red-600 dark:text-red-400 hover:text-red-500"
                   >
-                    Delete
+                    {t('common.delete')}
                   </button>
                 )}
               </div>
@@ -120,8 +122,8 @@ export function CustomersList() {
   return (
     <div>
       <PageHeader
-        title="Customers"
-        subtitle="Buyers and their order history"
+        title={t('customers.title')}
+        subtitle={t('customers.subtitle')}
         actions={
           canWrite && (
             <button
@@ -133,7 +135,7 @@ export function CustomersList() {
               className="btn-primary"
             >
               <Plus className="h-4 w-4" />
-              Add customer
+              {t('customers.add')}
             </button>
           )
         }
@@ -149,7 +151,7 @@ export function CustomersList() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by name, email, phone, tax ID, or address..."
+            placeholder={isHindi ? 'नाम, ईमेल, फ़ोन, GST या पते से खोजें...' : 'Search by name, email, phone, tax ID, or address...'}
             className="input pl-9"
           />
         </div>
@@ -160,7 +162,13 @@ export function CustomersList() {
         rows={data?.items || []}
         loading={isLoading}
         error={error}
-        emptyMessage={hasFilters ? 'No matching customers found.' : 'No customers yet.'}
+        emptyMessage={
+          hasFilters
+            ? isHindi
+              ? 'कोई मिलता-जुलता ग्राहक नहीं मिला।'
+              : 'No matching customers found.'
+            : t('customers.empty')
+        }
         emptyAction={
           !hasFilters && canWrite ? (
             <button
@@ -172,7 +180,7 @@ export function CustomersList() {
               className="btn-primary"
             >
               <Plus className="h-4 w-4" />
-              Add customer
+              {t('customers.add')}
             </button>
           ) : null
         }
@@ -202,9 +210,13 @@ export function CustomersList() {
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
-        title="Delete customer?"
-        message={`${deleteTarget?.name || 'This customer'} will be permanently deleted.`}
-        confirmLabel="Delete"
+        title={isHindi ? 'ग्राहक हटाएं?' : 'Delete customer?'}
+        message={
+          isHindi
+            ? `${deleteTarget?.name || 'यह ग्राहक'} हमेशा के लिए हट जाएगा।`
+            : `${deleteTarget?.name || 'This customer'} will be permanently deleted.`
+        }
+        confirmLabel={t('common.delete')}
         danger
         loading={deleteMutation.isPending}
       />

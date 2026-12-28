@@ -15,7 +15,9 @@ import {
 } from 'lucide-react';
 import { Spotlight } from '../../components/Spotlight';
 import { ThemeToggle } from '../../components/ThemeToggle';
+import { LanguageToggle } from '../../components/LanguageToggle';
 import { useTheme } from '../../theme/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import {
   detect3DCapability,
   formatINR,
@@ -35,37 +37,50 @@ const FEATURES = [
   {
     icon: Package,
     title: 'Inventory',
+    titleHi: 'स्टॉक (गोदाम)',
     description: 'Track stock levels by SKU with every stock movement recorded and low-stock flags ready early.',
+    descriptionHi: 'हर सामान (SKU) का स्टॉक ट्रैक करें, हर बदलाव रिकॉर्ड रखें और कम स्टॉक का अलर्ट पहले ही पाएं।',
   },
   {
     icon: ShoppingCart,
     title: 'Orders',
+    titleHi: 'ऑर्डर',
     description: 'Pick a customer and products with live subtotal, discount and tax totals as you build each order.',
+    descriptionHi: 'ग्राहक और सामान चुनें; ऑर्डर बनाते समय उप-कुल, छूट और GST अपने आप जुड़ते जाते हैं।',
   },
   {
     icon: Users,
     title: 'Customers',
+    titleHi: 'ग्राहक',
     description: 'Keep customer details and order history together in one searchable list.',
+    descriptionHi: 'सभी ग्राहकों की जानकारी और पुराने ऑर्डर का इतिहास एक ही सूची में सुरक्षित रखें।',
   },
   {
     icon: FileText,
     title: 'Invoices',
+    titleHi: 'बिल / इनवॉइस',
     description: 'Print or save clean invoices as PDF, complete with tax rate breakup and amount in words.',
+    descriptionHi: 'GST दर के विवरण और शब्दों में राशि के साथ साफ़-सुथरे बिल प्रिंट या PDF में सेव करें।',
   },
   {
     icon: TrendingUp,
     title: 'Demand forecasts',
+    titleHi: 'मांग का अनुमान',
     description: 'View 7, 14 or 30 day forecasts and suggested reorder quantities before shelves run dry.',
+    descriptionHi: 'माल ख़त्म होने से पहले 7, 14 या 30 दिन की मांग और रीऑर्डर की सलाह देखें।',
   },
   {
     icon: Bot,
     title: 'AI assistant',
+    titleHi: 'AI सहायक',
     description: 'Ask plain-language questions about stock, orders and customers. Strictly read-only.',
+    descriptionHi: 'अपने स्टॉक, ऑर्डर और ग्राहकों के बारे में आसान भाषा में पूछें। यह पूरी तरह सुरक्षित (रीड-ओनली) है।',
   },
 ];
 
 export function Landing() {
   const { isDark } = useTheme();
+  const { t, isHindi } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [heroCapability] = useState(() => detect3DCapability());
   const [mountHeroCanvas, setMountHeroCanvas] = useState(false);
@@ -179,36 +194,38 @@ export function Landing() {
 
           <nav className="hidden items-center gap-7 text-sm font-bold text-vfl-ink/80 md:flex" aria-label="Primary">
             <a href="#how-it-works" className="hover:text-vfl-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6F61]">
-              How it works
+              {isHindi ? 'यह कैसे काम करता है' : 'How it works'}
             </a>
             <a href="#features" className="hover:text-vfl-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6F61]">
-              Features
+              {isHindi ? 'सुविधाएं' : 'Features'}
             </a>
             <a href="#ai" className="hover:text-vfl-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6F61]">
               AI
             </a>
             <a href="#security" className="hover:text-vfl-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6F61]">
-              Security
+              {isHindi ? 'सुरक्षा' : 'Security'}
             </a>
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
+            <LanguageToggle />
             <ThemeToggle />
             <Link
               to="/login"
               className="rounded-lg px-3 py-2 text-sm font-bold text-vfl-ink hover:bg-vfl-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
             >
-              Log in
+              {t('landing.signIn')}
             </Link>
             <Link
               to="/signup"
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#B8382B] px-4 py-2 text-sm font-bold text-[#FFFBF3] transition hover:bg-[#972C22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
             >
-              Create your account
+              {t('landing.getStarted')}
             </Link>
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
+            <LanguageToggle compact />
             <ThemeToggle compact />
             <button
               type="button"
@@ -271,11 +288,15 @@ export function Landing() {
                   id="hero-headline"
                   className="font-display shimmer text-[2.5rem] leading-[1.06] tracking-[-0.02em] sm:text-[3.5rem] lg:text-[4.1rem] xl:text-[4.4rem]"
                 >
-                  Know your stock before your customer asks.
+                  {isHindi
+                    ? 'ग्राहक के पूछने से पहले अपना स्टॉक जानें।'
+                    : 'Know your stock before your customer asks.'}
                 </h1>
 
                 <p className="mt-6 max-w-xl text-[17px] leading-[1.6] text-vfl-ink/82">
-                  Orders, inventory, customers and invoices in one place.
+                  {isHindi
+                    ? 'ऑर्डर, स्टॉक, ग्राहक और GST बिल — सब कुछ एक ही जगह।'
+                    : 'Orders, inventory, customers and invoices in one place.'}
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -283,29 +304,29 @@ export function Landing() {
                     to="/signup"
                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#B8382B] px-5 py-3 text-[15px] font-bold text-[#FFFBF3] transition hover:bg-[#972C22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
                   >
-                    Create your account
+                    {t('landing.getStarted')}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                   <Link
                     to="/login"
                     className="inline-flex items-center justify-center gap-2 rounded-lg border border-vfl-ink/30 bg-vfl-card/80 px-5 py-3 text-[15px] font-bold text-vfl-ink transition hover:border-[#FF6F61]/60 hover:bg-[#FF6F61]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6F61]"
                   >
-                    Log in
+                    {t('landing.signIn')}
                   </Link>
                 </div>
 
                 <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold text-vfl-ink/72">
                   <span className="inline-flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#C68B59]" aria-hidden="true" />
-                    Cartons
+                    {isHindi ? 'कार्टन' : 'Cartons'}
                   </span>
                   <span className="inline-flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#1F9D6B]" aria-hidden="true" />
-                    Fulfilled
+                    {isHindi ? 'पूरा हुआ' : 'Fulfilled'}
                   </span>
                   <span className="inline-flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#F5A524]" aria-hidden="true" />
-                    Low stock
+                    {isHindi ? 'कम स्टॉक' : 'Low stock'}
                   </span>
                 </div>
               </div>
@@ -477,13 +498,13 @@ export function Landing() {
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <div className="max-w-2xl">
               <p className="text-sm font-bold uppercase tracking-wider text-vfl-accent">
-                Features
+                {isHindi ? 'सुविधाएं' : 'Features'}
               </p>
               <h2
                 id="features-heading"
                 className="font-display mt-3 text-[2.25rem] font-bold leading-[1.08] tracking-[-0.02em] text-vfl-ink sm:text-5xl"
               >
-                Everything your godown needs on one screen
+                {isHindi ? 'आपके गोदाम की हर ज़रूरत एक स्क्रीन पर' : 'Everything your godown needs on one screen'}
               </h2>
             </div>
 
@@ -499,9 +520,9 @@ export function Landing() {
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FF6F61]/18 text-vfl-accent">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <h3 className="mt-4 text-lg font-bold text-vfl-ink">{feat.title}</h3>
+                    <h3 className="mt-4 text-lg font-bold text-vfl-ink">{isHindi ? feat.titleHi : feat.title}</h3>
                     <p className="mt-2 text-[15px] leading-relaxed text-vfl-ink/78">
-                      {feat.description}
+                      {isHindi ? feat.descriptionHi : feat.description}
                     </p>
                   </Spotlight>
                 );
@@ -528,10 +549,12 @@ export function Landing() {
                   id="cta-heading"
                   className="font-display text-[2.25rem] font-bold leading-[1.06] tracking-[-0.02em] text-vfl-cta-ink sm:text-5xl"
                 >
-                  Put your godown on one screen
+                  {isHindi ? 'अपना पूरा गोदाम एक स्क्रीन पर लाएं' : 'Put your godown on one screen'}
                 </h2>
                 <p className="mt-3 max-w-xl text-[17px] text-vfl-cta-ink/80">
-                  Orders, inventory, customers and invoices in one place, with clear reorder alerts.
+                  {isHindi
+                    ? 'ऑर्डर, स्टॉक, ग्राहक और बिल एक ही जगह, साफ़ रीऑर्डर अलर्ट के साथ।'
+                    : 'Orders, inventory, customers and invoices in one place, with clear reorder alerts.'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
@@ -539,7 +562,7 @@ export function Landing() {
                   to="/signup"
                   className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#B8382B] px-6 py-3.5 text-base font-bold text-[#FFFBF3] transition hover:bg-[#972C22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vfl-cta-ink"
                 >
-                  Create your account
+                  {t('landing.getStarted')}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -556,12 +579,12 @@ export function Landing() {
             <span className="font-sans text-base font-bold text-vfl-ink">VyaparFlow</span>
           </div>
           <nav className="flex flex-wrap items-center gap-6 text-sm font-bold text-vfl-ink/72" aria-label="Footer">
-            <a href="#how-it-works" className="hover:text-vfl-ink">How it works</a>
-            <a href="#features" className="hover:text-vfl-ink">Features</a>
+            <a href="#how-it-works" className="hover:text-vfl-ink">{isHindi ? 'यह कैसे काम करता है' : 'How it works'}</a>
+            <a href="#features" className="hover:text-vfl-ink">{isHindi ? 'सुविधाएं' : 'Features'}</a>
             <a href="#ai" className="hover:text-vfl-ink">AI</a>
-            <a href="#security" className="hover:text-vfl-ink">Security</a>
-            <Link to="/login" className="hover:text-vfl-ink">Log in</Link>
-            <Link to="/signup" className="text-vfl-accent-soft hover:underline">Create your account</Link>
+            <a href="#security" className="hover:text-vfl-ink">{isHindi ? 'सुरक्षा' : 'Security'}</a>
+            <Link to="/login" className="hover:text-vfl-ink">{t('landing.signIn')}</Link>
+            <Link to="/signup" className="text-vfl-accent-soft hover:underline">{t('landing.getStarted')}</Link>
           </nav>
         </div>
       </footer>

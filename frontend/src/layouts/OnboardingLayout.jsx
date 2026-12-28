@@ -2,6 +2,8 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Check, LogOut } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../auth/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
+import { LanguageToggle } from '../components/LanguageToggle';
 
 const STEPS = [
   { path: '/onboarding/verify-email', number: 1, label: 'Email OTP' },
@@ -11,6 +13,7 @@ const STEPS = [
 
 export function OnboardingLayout() {
   const { user, logout } = useAuth();
+  const { t } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -38,6 +41,7 @@ export function OnboardingLayout() {
           </div>
 
           <div className="flex items-center gap-3">
+            <LanguageToggle compact />
             <span className="hidden text-xs text-slate-500 dark:text-slate-400 sm:inline">{user?.email}</span>
             <button
               type="button"
@@ -45,7 +49,7 @@ export function OnboardingLayout() {
               className="btn-secondary px-3 py-1.5 text-xs"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Logout
+              {t('common.logout')}
             </button>
           </div>
         </div>

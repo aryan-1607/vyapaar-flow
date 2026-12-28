@@ -21,6 +21,7 @@ import { AlertTriangle, Plus, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { dashboardApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { can } from '../../utils/permissions';
 import { formatDateTime, formatMoney, formatShortMoney, toNumber } from '../../utils/format';
 import { getErrorMessage } from '../../utils/errors';
@@ -32,6 +33,7 @@ import { CustomerFormModal } from '../customers/CustomerFormModal';
 export function Dashboard() {
   const { user } = useAuth();
   const { isDark } = useTheme();
+  const { t, isHindi } = useI18n();
   const [adjustProduct, setAdjustProduct] = useState(null);
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
 
@@ -80,20 +82,20 @@ export function Dashboard() {
   return (
     <div>
       <PageHeader
-        title="Dashboard"
-        subtitle={`Live overview for ${user?.tenantName || 'your company'}${data?.timezone ? ` · ${data.timezone} (week starts ${data.weekStartsOn || 'Monday'})` : ''}`}
+        title={t('dashboard.title')}
+        subtitle={t('dashboard.subtitle')}
         actions={
           <>
             {canOrder && (
               <Link to="/orders/new" className="btn-primary">
                 <Plus className="h-4 w-4" />
-                New order
+                {t('dashboard.newOrder')}
               </Link>
             )}
             {canProduct && (
               <Link to="/products/new" className="btn-secondary">
                 <Plus className="h-4 w-4" />
-                Add product
+                {t('dashboard.addProduct')}
               </Link>
             )}
             {canCustomer && (
@@ -103,7 +105,7 @@ export function Dashboard() {
                 className="btn-secondary"
               >
                 <Plus className="h-4 w-4" />
-                Add customer
+                {t('customers.add')}
               </button>
             )}
           </>
@@ -145,24 +147,34 @@ export function Dashboard() {
           {/* 6 KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="card p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Sales today</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {isHindi ? 'आज की बिक्री' : 'Sales today'}
+              </p>
               <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{formatMoney(kpis.sales_today, currency)}</p>
             </div>
 
             <div className="card p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Sales this month</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {isHindi ? 'इस महीने की बिक्री' : 'Sales this month'}
+              </p>
               <p className="shimmer mt-2 text-2xl tabular-nums">{formatMoney(kpis.sales_month, currency)}</p>
             </div>
 
             <div className="card p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Orders this month</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {isHindi ? 'इस महीने के ऑर्डर' : 'Orders this month'}
+              </p>
               <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{kpis.orders_month ?? 0}</p>
             </div>
 
             <div className="card p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Pending orders</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {isHindi ? 'बाकी ऑर्डर' : 'Pending orders'}
+              </p>
               <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{kpis.pending_orders ?? 0}</p>
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">Confirmed + Processing</p>
+              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                {isHindi ? 'पक्का + प्रक्रिया में' : 'Confirmed + Processing'}
+              </p>
             </div>
 
             <Link
@@ -173,7 +185,7 @@ export function Dashboard() {
             >
               <div className="flex items-center justify-between">
                 <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Low-stock items
+                  {isHindi ? 'कम स्टॉक वाला सामान' : 'Low-stock items'}
                 </p>
                 {(kpis.low_stock_count ?? 0) > 0 && (
                   <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
@@ -189,14 +201,18 @@ export function Dashboard() {
             </Link>
 
             <div className="card p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Stock value</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {isHindi ? 'कुल स्टॉक की कीमत' : 'Stock value'}
+              </p>
               <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{formatMoney(kpis.stock_value, currency)}</p>
             </div>
           </div>
 
           {/* 30-day Sales Trend */}
           <div className="card p-5">
-            <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">Sales trend (last 30 days)</h2>
+            <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">
+              {isHindi ? 'बिक्री का रुझान (पिछले 30 दिन)' : 'Sales trend (last 30 days)'}
+            </h2>
             {!hasTrendSales ? (
               <div className="flex h-[260px] items-center justify-center text-sm text-slate-500 dark:text-slate-400">
                 No data yet. Place your first order to see insights.
@@ -237,7 +253,7 @@ export function Dashboard() {
             {/* Top Products Bar */}
             <div className="card p-5">
               <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">
-                Top products (last 30 days)
+                {isHindi ? 'सबसे ज़्यादा बिका सामान (पिछले 30 दिन)' : 'Top products (last 30 days)'}
               </h2>
               {topProducts.length === 0 ? (
                 <div className="flex h-[260px] items-center justify-center text-sm text-slate-500 dark:text-slate-400">
@@ -265,7 +281,9 @@ export function Dashboard() {
 
             {/* Orders by Status Donut */}
             <div className="card p-5">
-              <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">Orders by status</h2>
+              <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">
+                {isHindi ? 'स्थिति के अनुसार ऑर्डर' : 'Orders by status'}
+              </h2>
               {ordersByStatus.length === 0 ? (
                 <div className="flex h-[260px] items-center justify-center text-sm text-slate-500 dark:text-slate-400">
                   No data yet. Place your first order to see insights.
@@ -305,9 +323,11 @@ export function Dashboard() {
             {/* Recent Orders */}
             <div className="card overflow-hidden">
               <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Recent orders</h2>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  {isHindi ? 'हाल के ऑर्डर' : 'Recent orders'}
+                </h2>
                 <Link to="/orders" className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
-                  View all →
+                  {isHindi ? 'सभी देखें →' : 'View all →'}
                 </Link>
               </div>
               {recentOrders.length === 0 ? (
@@ -348,12 +368,14 @@ export function Dashboard() {
             {/* Low-stock Widget */}
             <div className="card overflow-hidden">
               <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Low-stock alerts</h2>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  {isHindi ? 'कम स्टॉक अलर्ट' : 'Low-stock alerts'}
+                </h2>
                 <Link
                   to="/inventory/low-stock"
                   className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
-                  View all →
+                  {isHindi ? 'सभी देखें →' : 'View all →'}
                 </Link>
               </div>
               {lowStockItems.length === 0 ? (
@@ -372,7 +394,7 @@ export function Dashboard() {
                           {p.name}
                         </Link>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                          Stock:{' '}
+                          {isHindi ? 'स्टॉक:' : 'Stock:'}{' '}
                           <span className={`font-semibold ${p.on_hand <= 0 ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}`}>
                             {p.on_hand}
                           </span>{' '}
@@ -386,7 +408,7 @@ export function Dashboard() {
                           className="btn-secondary shrink-0 px-3 py-1 text-xs"
                         >
                           <SlidersHorizontal className="h-3.5 w-3.5" />
-                          Adjust
+                          {isHindi ? 'बदलें' : 'Adjust'}
                         </button>
                       )}
                     </div>

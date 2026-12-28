@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Plus, Search } from 'lucide-react';
 import { ordersApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { can } from '../../utils/permissions';
 import { formatDateTime, formatMoney } from '../../utils/format';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -15,6 +16,7 @@ const ORDER_STATUSES = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANC
 
 export function OrdersList() {
   const { user } = useAuth();
+  const { t, isHindi } = useI18n();
   const navigate = useNavigate();
   const canCreate = can(user?.role, 'order:create');
 
@@ -53,7 +55,7 @@ export function OrdersList() {
   const columns = [
     {
       key: 'order_no',
-      header: 'Order no.',
+      header: t('orders.orderNumber'),
       render: (r) => (
         <Link to={`/orders/${r.id}`} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
           {r.order_no}
@@ -62,22 +64,22 @@ export function OrdersList() {
     },
     {
       key: 'customer_name',
-      header: 'Customer',
+      header: t('orders.customer'),
       render: (r) => r.customer_name || <span className="text-slate-400 dark:text-slate-500">Walk-in</span>,
     },
     {
       key: 'created_at',
-      header: 'Date',
+      header: t('common.date'),
       render: (r) => formatDateTime(r.created_at),
     },
     {
       key: 'total',
-      header: 'Total',
+      header: t('common.total'),
       render: (r) => <span className="font-semibold text-slate-900 dark:text-slate-100">{formatMoney(r.total)}</span>,
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common.status'),
       render: (r) => <StatusBadge value={r.status} />,
     },
   ];
@@ -85,13 +87,13 @@ export function OrdersList() {
   return (
     <div>
       <PageHeader
-        title="Orders"
-        subtitle="Customer orders and fulfillment status"
+        title={t('orders.title')}
+        subtitle={t('orders.subtitle')}
         actions={
           canCreate && (
             <Link to="/orders/new" className="btn-primary">
               <Plus className="h-4 w-4" />
-              New order
+              {t('orders.create')}
             </Link>
           )
         }
@@ -99,7 +101,7 @@ export function OrdersList() {
 
       <div className="card mb-4 flex flex-wrap items-end gap-3 p-3.5">
         <div className="relative min-w-[200px] flex-1">
-          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Search</label>
+          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{t('common.search')}</label>
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
@@ -116,7 +118,7 @@ export function OrdersList() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Status</label>
+          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{t('common.status')}</label>
           <select
             value={status}
             onChange={(e) => {
@@ -125,7 +127,7 @@ export function OrdersList() {
             }}
             className="input w-auto min-w-[150px]"
           >
-            <option value="">All statuses</option>
+            <option value="">{isHindi ? 'सभी स्थितियाँ' : 'All statuses'}</option>
             {ORDER_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -135,7 +137,9 @@ export function OrdersList() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">From</label>
+          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">
+            {isHindi ? 'कब से' : 'From'}
+          </label>
           <input
             type="date"
             value={from}
@@ -149,7 +153,9 @@ export function OrdersList() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">To</label>
+          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">
+            {isHindi ? 'कब तक' : 'To'}
+          </label>
           <input
             type="date"
             value={to}
@@ -172,7 +178,7 @@ export function OrdersList() {
             }}
             className="btn-secondary py-2 text-xs"
           >
-            Clear dates
+            {isHindi ? 'तारीख़ साफ़ करें' : 'Clear dates'}
           </button>
         )}
 
@@ -190,16 +196,22 @@ export function OrdersList() {
         error={invalidDateRange ? null : error}
         emptyMessage={
           invalidDateRange
-            ? 'Fix the date range above to view orders.'
+            ? isHindi
+              ? 'ऑर्डर देखने के लिए तारीख़ सही करें।'
+              : 'Fix the date range above to view orders.'
             : hasFilters
-              ? 'No matching orders found.'
-              : 'No orders yet. Create your first order.'
+              ? isHindi
+                ? 'कोई मिलता-जुलता ऑर्डर नहीं मिला।'
+                : 'No matching orders found.'
+              : isHindi
+                ? 'अभी कोई ऑर्डर नहीं है। पहला ऑर्डर बनाएं।'
+                : 'No orders yet. Create your first order.'
         }
         emptyAction={
           !invalidDateRange && !hasFilters && canCreate ? (
             <Link to="/orders/new" className="btn-primary">
               <Plus className="h-4 w-4" />
-              New order
+              {t('orders.create')}
             </Link>
           ) : null
         }

@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import BrandLogo from '../../components/BrandLogo';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ThemeToggle } from '../../components/ThemeToggle';
+import { LanguageToggle } from '../../components/LanguageToggle';
+import { useI18n } from '../../i18n/I18nContext';
 import { LoginForm } from './Login';
 import { SignupForm } from './Signup';
 
@@ -12,19 +14,37 @@ const COVER_MS = 400;
 const REVEAL_MS = 560;
 
 const PANEL_COPY = {
-  login: {
-    title: 'New here?',
-    body: 'Create your account in seconds and keep everything in one place.',
-    cta: 'Sign Up',
-    footer: 'Encrypted session · SSO ready',
-    to: '/signup',
+  en: {
+    login: {
+      title: 'New here?',
+      body: 'Create your account in seconds and keep everything in one place.',
+      cta: 'Sign Up',
+      footer: 'Encrypted session · SSO ready',
+      to: '/signup',
+    },
+    signup: {
+      title: 'Welcome back',
+      body: 'Sign in with your account details to pick up right where you left off.',
+      cta: 'Sign In',
+      footer: 'Fast onboarding · Zero setup',
+      to: '/login',
+    },
   },
-  signup: {
-    title: 'Welcome back',
-    body: 'Sign in with your account details to pick up right where you left off.',
-    cta: 'Sign In',
-    footer: 'Fast onboarding · Zero setup',
-    to: '/login',
+  hi: {
+    login: {
+      title: 'नए हैं?',
+      body: 'कुछ ही सेकंड में अपना खाता बनाएं और अपनी दुकान का सारा हिसाब एक जगह रखें।',
+      cta: 'साइन अप करें',
+      footer: 'सुरक्षित सेशन · SSO तैयार',
+      to: '/signup',
+    },
+    signup: {
+      title: 'वापस स्वागत है',
+      body: 'जहाँ छोड़ा था वहीं से शुरू करने के लिए अपने खाते से लॉगिन करें।',
+      cta: 'लॉगिन करें',
+      footer: 'तेज़ सेटअप · बिल्कुल आसान',
+      to: '/login',
+    },
   },
 };
 
@@ -38,7 +58,8 @@ function Brand() {
 }
 
 function PanelSwitchLink({ panelMode, locationState }) {
-  const copy = PANEL_COPY[panelMode];
+  const { lang } = useI18n();
+  const copy = PANEL_COPY[lang][panelMode];
   const isLoginPanel = panelMode === 'login';
 
   return (
@@ -63,7 +84,8 @@ function PanelSwitchLink({ panelMode, locationState }) {
 }
 
 function PanelContent({ panelMode, stateClass, interactive, locationState }) {
-  const copy = PANEL_COPY[panelMode];
+  const { lang } = useI18n();
+  const copy = PANEL_COPY[lang][panelMode];
 
   return (
     <div
@@ -82,14 +104,16 @@ function PanelContent({ panelMode, stateClass, interactive, locationState }) {
 }
 
 function MobileAuth({ mode, locationState }) {
-  const copy = PANEL_COPY[mode];
+  const { lang } = useI18n();
+  const copy = PANEL_COPY[lang][mode];
 
   return (
     <div className="auth-root">
       <div className="auth-mobile-stage">
         <Brand />
         <div className="auth-mobile-card">
-          <div className="auth-card-toggle auth-card-toggle--mobile">
+          <div className="auth-card-toggle auth-card-toggle--mobile flex items-center gap-2">
+            <LanguageToggle compact />
             <ThemeToggle />
           </div>
           <div className="auth-mobile-panel" key={`panel-${mode}`}>
@@ -236,7 +260,8 @@ export function AuthPage() {
       <div className="auth-stage">
         <Brand />
         <div className="auth-card" data-phase={phase} data-mode={displayedMode}>
-          <div className="auth-card-toggle">
+          <div className="auth-card-toggle flex items-center gap-2">
+            <LanguageToggle compact />
             <ThemeToggle />
           </div>
           <div

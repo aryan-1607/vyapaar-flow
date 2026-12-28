@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Bot, Lock, ShieldCheck } from 'lucide-react';
 import { Spotlight } from '../../components/Spotlight';
+import { useI18n } from '../../i18n/I18nContext';
 import { formatINR } from './godownData';
 
 const SAMPLE_QA = [
@@ -39,6 +40,7 @@ const SAMPLE_QA = [
 ];
 
 export function AskDemo() {
+  const { isHindi } = useI18n();
   const [selectedId, setSelectedId] = useState(SAMPLE_QA[0].id);
   const [history, setHistory] = useState([SAMPLE_QA[0]]);
 
@@ -62,23 +64,29 @@ export function AskDemo() {
         <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
             <p className="text-sm font-bold uppercase tracking-wider text-vfl-accent">
-              AI Assistant
+              {isHindi ? 'AI सहायक' : 'AI Assistant'}
             </p>
             <h2
               id="ask-heading"
               className="font-display mt-3 text-[2.25rem] font-bold leading-[1.08] tracking-[-0.02em] text-vfl-ink sm:text-5xl"
             >
-              Ask your business
+              {isHindi ? 'अपने बिज़नेस से पूछें' : 'Ask your business'}
             </h2>
             <p className="mt-4 text-[17px] leading-relaxed text-vfl-ink/78">
-              Tap a sample question to see how VyaparFlow summarizes stock, customers and orders from your own records.
+              {isHindi
+                ? 'किसी भी सवाल पर टैप करें और देखें कि VyaparFlow आपके स्टॉक, ग्राहकों और ऑर्डर की जानकारी कैसे देता है।'
+                : 'Tap a sample question to see how VyaparFlow summarizes stock, customers and orders from your own records.'}
             </p>
 
             <div className="mt-6 flex items-start gap-3 rounded-2xl border border-vfl-ink/12 bg-vfl-card p-4 text-sm text-vfl-ink/82">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-vfl-accent" aria-hidden="true" />
               <p>
-                <strong className="font-bold text-vfl-ink">Read-only assistant.</strong>{' '}
-                It answers questions about your data and never creates, edits or deletes records.
+                <strong className="font-bold text-vfl-ink">
+                  {isHindi ? 'रीड-ओनली सहायक।' : 'Read-only assistant.'}
+                </strong>{' '}
+                {isHindi
+                  ? 'यह केवल आपके डेटा से जुड़े सवालों के जवाब देता है और कोई रिकॉर्ड बनाता, बदलता या हटाता नहीं है।'
+                  : 'It answers questions about your data and never creates, edits or deletes records.'}
               </p>
             </div>
 

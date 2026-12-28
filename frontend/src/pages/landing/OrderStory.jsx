@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, Printer } from 'lucide-react';
 import { calculateOrderTotals } from '../../utils/orderTotals';
 import { Spotlight } from '../../components/Spotlight';
+import { useI18n } from '../../i18n/I18nContext';
 import {
   FORECAST_DATA,
   formatINR,
@@ -15,7 +16,15 @@ const LazyGodownScene = lazy(() =>
   import('./GodownScene').then((m) => ({ default: m.GodownScene }))
 );
 
+const STORY_STEPS_HI = {
+  '01': { title: 'ऑर्डर लें।', body: 'ग्राहक और सामान चुनें; कुल रकम अपने आप जुड़ती जाती है।' },
+  '02': { title: 'स्टॉक अपडेट हो।', body: 'हर बदलाव स्टॉक आवाजाही (Movements) में रिकॉर्ड होता है।' },
+  '03': { title: 'बिल भेजें।', body: 'GST दर के विवरण और शब्दों में राशि के साथ बिल प्रिंट या PDF में सेव करें।' },
+  '04': { title: 'समय पर रीऑर्डर करें।', body: 'कम स्टॉक की सूची और 7, 14 या 30 दिन का मांग अनुमान।' },
+};
+
 function OrderBuilderPreview() {
+  const { isHindi } = useI18n();
   const [quantities, setQuantities] = useState({
     'RICE-BAS-25': 40,
     'OIL-SUN-15': 12,
@@ -44,11 +53,13 @@ function OrderBuilderPreview() {
     <div className="mt-4 rounded-xl border border-vfl-ink/12 bg-vfl-inset/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-vfl-ink/10 pb-2.5">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-vfl-ink/60">Customer</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-vfl-ink/60">
+            {isHindi ? 'ग्राहक' : 'Customer'}
+          </p>
           <p className="text-sm font-bold text-vfl-ink">{SAMPLE_ORDER.customer}</p>
         </div>
         <span className="rounded-full bg-vfl-ink/10 px-2.5 py-0.5 text-xs font-bold text-vfl-ink/80">
-          Sample data
+          {isHindi ? 'उदाहरण डेटा' : 'Sample data'}
         </span>
       </div>
 
@@ -93,15 +104,15 @@ function OrderBuilderPreview() {
 
       <dl className="mt-3 space-y-1 border-t border-vfl-ink/10 pt-3 text-sm">
         <div className="flex justify-between text-vfl-ink/70">
-          <dt>Subtotal</dt>
+          <dt>{isHindi ? 'उप-कुल' : 'Subtotal'}</dt>
           <dd className="tabular-nums">{formatINR(totals.subtotal)}</dd>
         </div>
         <div className="flex justify-between text-vfl-ink/70">
-          <dt>Tax</dt>
+          <dt>{isHindi ? 'टैक्स (GST)' : 'Tax'}</dt>
           <dd className="tabular-nums">{formatINR(totals.tax)}</dd>
         </div>
         <div className="flex justify-between pt-1 font-bold text-vfl-ink">
-          <dt>Order total</dt>
+          <dt>{isHindi ? 'कुल ऑर्डर' : 'Order total'}</dt>
           <dd className="tabular-nums text-vfl-accent">{formatINR(totals.total)}</dd>
         </div>
       </dl>
@@ -301,6 +312,7 @@ function StepWidget({ stepId }) {
 }
 
 export function OrderStory({ canRender3D }) {
+  const { isHindi } = useI18n();
   const sectionRef = useRef(null);
   const stepRefs = useRef([]);
   const [activeStep, setActiveStep] = useState(0);
@@ -382,16 +394,18 @@ export function OrderStory({ canRender3D }) {
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="max-w-2xl">
           <p className="text-sm font-bold uppercase tracking-wider text-vfl-accent">
-            How it works
+            {isHindi ? 'यह कैसे काम करता है' : 'How it works'}
           </p>
           <h2
             id="story-heading"
             className="font-display mt-3 text-[2.25rem] font-bold leading-[1.08] tracking-[-0.02em] text-vfl-ink sm:text-5xl"
           >
-            One order, four steps
+            {isHindi ? 'एक ऑर्डर, चार आसान कदम' : 'One order, four steps'}
           </h2>
           <p className="mt-4 text-[17px] leading-relaxed text-vfl-ink/78">
-            Follow a single wholesale order across the godown. As you scroll, the spotlight moves to each stage.
+            {isHindi
+              ? 'गोदाम में एक थोक ऑर्डर की पूरी प्रक्रिया देखें। जैसे ही आप स्क्रॉल करेंगे, स्पॉटलाइट अगले चरण पर जाएगा।'
+              : 'Follow a single wholesale order across the godown. As you scroll, the spotlight moves to each stage.'}
           </p>
         </div>
 
@@ -429,11 +443,11 @@ export function OrderStory({ canRender3D }) {
                         {step.step}
                       </button>
                       <h3 className="font-display text-2xl font-bold tracking-[-0.015em] text-vfl-ink">
-                        {step.title}
+                        {isHindi && STORY_STEPS_HI[step.step] ? STORY_STEPS_HI[step.step].title : step.title}
                       </h3>
                     </div>
                     <p className="mt-3 text-[17px] leading-relaxed text-vfl-ink/80">
-                      {step.body}
+                      {isHindi && STORY_STEPS_HI[step.step] ? STORY_STEPS_HI[step.step].body : step.body}
                     </p>
 
                     <div className="mt-4 lg:hidden">

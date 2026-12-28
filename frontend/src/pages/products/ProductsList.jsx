@@ -5,6 +5,7 @@ import { Plus, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { productsApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { can } from '../../utils/permissions';
 import { formatMoney, getStockStatus } from '../../utils/format';
 import { getErrorMessage } from '../../utils/errors';
@@ -16,6 +17,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 export function ProductsList() {
   const { user } = useAuth();
+  const { t, isHindi } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const canWrite = can(user?.role, 'product:write');
@@ -76,39 +78,39 @@ export function ProductsList() {
   const columns = [
     {
       key: 'name',
-      header: 'Name',
+      header: t('common.name'),
       render: (row) => (
         <Link to={`/products/${row.id}`} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
           {row.name}
         </Link>
       ),
     },
-    { key: 'sku', header: 'SKU' },
+    { key: 'sku', header: t('products.sku') },
     {
       key: 'sell_price',
-      header: 'Price',
+      header: t('common.price'),
       render: (row) => formatMoney(row.sell_price),
     },
     {
       key: 'on_hand',
-      header: 'On hand',
+      header: t('inventory.available'),
       render: (row) => <span className="font-semibold text-slate-900 dark:text-slate-100">{row.on_hand} {row.unit}</span>,
     },
     {
       key: 'stock',
-      header: 'Stock',
+      header: t('products.stock'),
       render: (row) => <StatusBadge value={getStockStatus(row.on_hand, row.reorder_level)} />,
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common.status'),
       render: (row) => <StatusBadge value={row.status} />,
     },
     ...(canWrite
       ? [
           {
             key: 'actions',
-            header: 'Actions',
+            header: t('common.actions'),
             isAction: true,
             render: (row) => (
               <div className="flex items-center gap-2">
@@ -116,7 +118,7 @@ export function ProductsList() {
                   to={`/products/${row.id}/edit`}
                   className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
-                  Edit
+                  {t('common.edit')}
                 </Link>
                 {row.status === 'active' && (
                   <button
@@ -124,7 +126,7 @@ export function ProductsList() {
                     onClick={() => setArchiveTarget(row)}
                     className="text-xs font-medium text-red-600 dark:text-red-400 hover:text-red-500"
                   >
-                    Archive
+                    {isHindi ? 'आर्काइव करें' : 'Archive'}
                   </button>
                 )}
               </div>
@@ -137,13 +139,13 @@ export function ProductsList() {
   return (
     <div>
       <PageHeader
-        title="Products"
-        subtitle="Catalog, pricing, and stock levels"
+        title={t('products.title')}
+        subtitle={t('products.subtitle')}
         actions={
           canWrite && (
             <Link to="/products/new" className="btn-primary">
               <Plus className="h-4 w-4" />
-              Add product
+              {t('products.add')}
             </Link>
           )
         }
@@ -159,7 +161,7 @@ export function ProductsList() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by name, SKU, price, on hand, stock, or status..."
+            placeholder={isHindi ? 'नाम, SKU, दाम, स्टॉक या स्थिति से खोजें...' : 'Search by name, SKU, price, on hand, stock, or status...'}
             className="input pl-9"
           />
         </div>
@@ -173,9 +175,9 @@ export function ProductsList() {
           aria-label="Filter by status"
           className="input w-auto min-w-[140px]"
         >
-          <option value="active">Active</option>
-          <option value="archived">Archived</option>
-          <option value="all">All</option>
+          <option value="active">{isHindi ? 'सक्रिय' : 'Active'}</option>
+          <option value="archived">{isHindi ? 'आर्काइव' : 'Archived'}</option>
+          <option value="all">{t('common.all')}</option>
         </select>
 
         <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
@@ -188,7 +190,7 @@ export function ProductsList() {
             }}
             className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-500"
           />
-          Low stock only
+          {isHindi ? 'केवल कम स्टॉक' : 'Low stock only'}
         </label>
       </div>
 
@@ -197,12 +199,20 @@ export function ProductsList() {
         rows={data?.items || []}
         loading={isLoading}
         error={error}
-        emptyMessage={hasFilters ? 'No matching products found.' : 'No products yet. Add your first product.'}
+        emptyMessage={
+          hasFilters
+            ? isHindi
+              ? 'कोई मिलता-जुलता सामान नहीं मिला।'
+              : 'No matching products found.'
+            : isHindi
+              ? 'अभी कोई सामान नहीं है। पहला सामान जोड़ें।'
+              : 'No products yet. Add your first product.'
+        }
         emptyAction={
           !hasFilters && canWrite ? (
             <Link to="/products/new" className="btn-primary">
               <Plus className="h-4 w-4" />
-              Add product
+              {t('products.add')}
             </Link>
           ) : null
         }
@@ -223,9 +233,13 @@ export function ProductsList() {
         open={Boolean(archiveTarget)}
         onClose={() => setArchiveTarget(null)}
         onConfirm={() => archiveMutation.mutate(archiveTarget.id)}
-        title="Archive product?"
-        message={`${archiveTarget?.name || 'This product'} will be archived and hidden from new orders. Past orders will remain intact.`}
-        confirmLabel="Archive"
+        title={isHindi ? 'सामान आर्काइव करें?' : 'Archive product?'}
+        message={
+          isHindi
+            ? `${archiveTarget?.name || 'यह सामान'} आर्काइव हो जाएगा और नए ऑर्डर में नहीं दिखेगा। पुराने ऑर्डर सुरक्षित रहेंगे।`
+            : `${archiveTarget?.name || 'This product'} will be archived and hidden from new orders. Past orders will remain intact.`
+        }
+        confirmLabel={isHindi ? 'आर्काइव करें' : 'Archive'}
         danger
         loading={archiveMutation.isPending}
       />

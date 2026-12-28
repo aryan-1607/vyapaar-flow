@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, History, Search, SlidersHorizontal } from 'lucide-react';
 import { inventoryApi, productsApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { can } from '../../utils/permissions';
 import { formatMoney, getStockStatus } from '../../utils/format';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -15,6 +16,7 @@ import { AdjustStockModal } from './AdjustStockModal';
 
 export function Inventory() {
   const { user } = useAuth();
+  const { t, isHindi } = useI18n();
   const canAdjust = can(user?.role, 'stock:adjust');
   const currency = user?.organization?.currency || 'INR';
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -51,34 +53,34 @@ export function Inventory() {
   const columns = [
     {
       key: 'name',
-      header: 'Product',
+      header: t('products.title'),
       render: (r) => (
         <Link to={`/products/${r.id}`} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
           {r.name}
         </Link>
       ),
     },
-    { key: 'sku', header: 'SKU' },
+    { key: 'sku', header: t('products.sku') },
     {
       key: 'on_hand',
-      header: 'On hand',
+      header: t('inventory.available'),
       render: (r) => (
         <span className="font-semibold text-slate-900 dark:text-slate-100">
           {r.on_hand} {r.unit}
         </span>
       ),
     },
-    { key: 'reorder_level', header: 'Reorder level' },
+    { key: 'reorder_level', header: t('inventory.reorderLevel') },
     {
       key: 'stock',
-      header: 'Status',
+      header: t('common.status'),
       render: (r) => <StatusBadge value={getStockStatus(r.on_hand, r.reorder_level)} />,
     },
     ...(canAdjust
       ? [
           {
             key: 'actions',
-            header: 'Action',
+            header: t('common.actions'),
             isAction: true,
             render: (r) => (
               <button
@@ -87,7 +89,7 @@ export function Inventory() {
                 className="btn-secondary px-3 py-1 text-xs"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
-                Adjust
+                {t('inventory.adjustStock')}
               </button>
             ),
           },
@@ -98,17 +100,17 @@ export function Inventory() {
   return (
     <div>
       <PageHeader
-        title="Inventory"
-        subtitle="Live stock summary across all active products"
+        title={t('inventory.title')}
+        subtitle={t('inventory.subtitle')}
         actions={
           <>
             <Link to="/inventory/movements" className="btn-secondary">
               <History className="h-4 w-4" />
-              Movements
+              {t('inventory.movements')}
             </Link>
             <Link to="/inventory/low-stock" className="btn-secondary">
               <AlertTriangle className="h-4 w-4 text-amber-500" />
-              Low stock
+              {t('inventory.lowStock')}
             </Link>
           </>
         }
@@ -116,23 +118,27 @@ export function Inventory() {
 
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <div className="card p-4">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total products</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('dashboard.totalProducts')}</p>
           <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{summary.totalProducts}</p>
         </div>
         <div className="card p-4">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total units</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            {isHindi ? 'कुल इकाइयाँ' : 'Total units'}
+          </p>
           <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{summary.totalUnits}</p>
         </div>
         <div className="card p-4">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Stock value</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            {isHindi ? 'स्टॉक की कीमत' : 'Stock value'}
+          </p>
           <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{formatMoney(summary.stockValue, currency)}</p>
         </div>
         <div className="card p-4">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Low stock</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('inventory.lowStock')}</p>
           <p className="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400">{summary.lowCount}</p>
         </div>
         <div className="card p-4">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Out of stock</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('inventory.outOfStock')}</p>
           <p className="mt-1 text-2xl font-bold text-red-600 dark:text-red-400">{summary.outCount}</p>
         </div>
       </div>
@@ -147,7 +153,7 @@ export function Inventory() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by product, SKU, on hand, reorder level, or status..."
+            placeholder={isHindi ? 'सामान, SKU, मात्रा, रीऑर्डर स्तर या स्थिति से खोजें...' : 'Search by product, SKU, on hand, reorder level, or status...'}
             className="input pl-9"
           />
         </div>
@@ -158,7 +164,15 @@ export function Inventory() {
         rows={items}
         loading={isLoading}
         error={error}
-        emptyMessage={debouncedSearch ? 'No matching products found.' : 'No active products yet.'}
+        emptyMessage={
+          debouncedSearch
+            ? isHindi
+              ? 'कोई मिलता-जुलता सामान नहीं मिला।'
+              : 'No matching products found.'
+            : isHindi
+              ? 'अभी कोई सक्रिय सामान नहीं है।'
+              : 'No active products yet.'
+        }
       />
 
       {total > 20 && (

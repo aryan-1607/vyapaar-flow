@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './auth/AuthContext';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
+import { I18nProvider } from './i18n/I18nContext';
 import App from './App';
 import './index.css';
 
@@ -48,8 +49,10 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <AuthProvider>
           <ThemeProvider>
-            <App />
-            <ThemedToaster />
+            <I18nProvider>
+              <App />
+              <ThemedToaster />
+            </I18nProvider>
           </ThemeProvider>
         </AuthProvider>
       </BrowserRouter>

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, FlaskConical, Mail } from 'lucide-react';
 import { authApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { getOnboardingRedirect } from '../../auth/guards';
 import { SocialAuthButtons } from '../../components/SocialAuthButtons';
 import { getErrorMessage } from '../../utils/errors';
@@ -12,6 +13,7 @@ import { AuthField, PasswordField } from './AuthField';
 
 export function LoginForm({ interactive = true }) {
   const { login } = useAuth();
+  const { isHindi } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -60,8 +62,10 @@ export function LoginForm({ interactive = true }) {
 
   return (
     <div className="auth-form-pane">
-      <h1 className="auth-form-heading">Sign In</h1>
-      <p className="auth-form-sub">Enter your account details to continue.</p>
+      <h1 className="auth-form-heading">{isHindi ? 'लॉगिन करें' : 'Sign In'}</h1>
+      <p className="auth-form-sub">
+        {isHindi ? 'जारी रखने के लिए अपने खाते की जानकारी दर्ज करें।' : 'Enter your account details to continue.'}
+      </p>
 
       {serverError && (
         <div className="auth-alert" role="alert">
@@ -71,40 +75,52 @@ export function LoginForm({ interactive = true }) {
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="auth-form">
         <AuthField
-          label="Username or Email"
+          label={isHindi ? 'यूज़रनेम या ईमेल' : 'Username or Email'}
           type="email"
           autoComplete="email"
           placeholder="you@company.com"
           icon={Mail}
           error={errors.email?.message}
-          {...register('email', { required: 'Required' })}
+          {...register('email', { required: isHindi ? 'आवश्यक है' : 'Required' })}
         />
 
         <PasswordField
-          label="Password"
+          label={isHindi ? 'पासवर्ड' : 'Password'}
           autoComplete="current-password"
-          placeholder="Enter your password"
+          placeholder={isHindi ? 'अपना पासवर्ड दर्ज करें' : 'Enter your password'}
           error={errors.password?.message}
           labelRight={
             <Link to="/forgot-password" className="auth-inline-link" tabIndex={interactive ? undefined : -1}>
-              Forgot password?
+              {isHindi ? 'पासवर्ड भूल गए?' : 'Forgot password?'}
             </Link>
           }
-          {...register('password', { required: 'Required' })}
+          {...register('password', { required: isHindi ? 'आवश्यक है' : 'Required' })}
         />
 
         <button type="submit" disabled={isSubmitting} className="auth-submit">
-          <span>{isSubmitting ? 'Signing in...' : 'Sign In'}</span>
+          <span>
+            {isSubmitting
+              ? isHindi
+                ? 'लॉगिन हो रहा है...'
+                : 'Signing in...'
+              : isHindi
+              ? 'लॉगिन करें'
+              : 'Sign In'}
+          </span>
           {!isSubmitting && <ArrowRight className="auth-btn-icon" aria-hidden="true" />}
         </button>
       </form>
 
-      <SocialAuthButtons label="Or continue with" redirectTo={target} disabled={isSubmitting || !interactive} />
+      <SocialAuthButtons
+        label={isHindi ? 'या इसके साथ जारी रखें' : 'Or continue with'}
+        redirectTo={target}
+        disabled={isSubmitting || !interactive}
+      />
 
       <p className="auth-alt">
-        Need an account?{' '}
+        {isHindi ? 'खाता नहीं है? ' : 'Need an account? '}
         <Link to="/signup" state={location.state} className="auth-alt-link" tabIndex={interactive ? undefined : -1}>
-          Create one
+          {isHindi ? 'नया खाता बनाएं' : 'Create one'}
         </Link>
       </p>
 

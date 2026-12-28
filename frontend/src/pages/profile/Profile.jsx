@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
-import { Building2, Camera, Check, KeyRound, LogOut, Moon, Sun, Trash2, User } from 'lucide-react';
+import { Building2, Camera, Check, KeyRound, Languages, LogOut, Moon, Sun, Trash2, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authApi } from '../../api/endpoints';
 import { setToken } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../utils/errors';
 import { PageHeader } from '../../components/PageHeader';
 import { FormField } from '../../components/FormField';
@@ -50,6 +51,7 @@ function resizeImageToDataUrl(file, maxSize = 200) {
 export function Profile() {
   const { user, setUser, refreshUser, logoutAll } = useAuth();
   const { theme, setTheme, savingTheme } = useTheme();
+  const { lang, setLang, isHindi, t } = useI18n();
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const [avatarPreview, setAvatarPreview] = useState(user?.avatarUrl || '');
@@ -265,6 +267,58 @@ export function Profile() {
         </div>
       </div>
 
+      {/* Language Settings */}
+      <section className="card p-6" aria-labelledby="language-heading">
+        <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <Languages className="h-4 w-4 text-indigo-500" />
+            <h3 id="language-heading" className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              {t('profile.language')}
+            </h3>
+          </div>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            {isHindi ? 'वर्तमान: हिन्दी' : 'Current: English'}
+          </span>
+        </div>
+        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+          {t('profile.languageDesc')}
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setLang('en')}
+            aria-pressed={lang === 'en'}
+            className={`flex items-center justify-between rounded-xl border p-4 text-left transition ${
+              lang === 'en'
+                ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-600/20 dark:border-indigo-500 dark:bg-indigo-950/40'
+                : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/60'
+            }`}
+          >
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">English</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Default interface language</p>
+            </div>
+            {lang === 'en' && <Check className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang('hi')}
+            aria-pressed={lang === 'hi'}
+            className={`flex items-center justify-between rounded-xl border p-4 text-left transition ${
+              lang === 'hi'
+                ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-600/20 dark:border-indigo-500 dark:bg-indigo-950/40'
+                : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/60'
+            }`}
+          >
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">हिन्दी (Hindi)</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">छोटे व्यापारियों के लिए सरल हिन्दी</p>
+            </div>
+            {lang === 'hi' && <Check className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
+          </button>
+        </div>
+      </section>
+
       {/* Appearance / Theme Settings */}
       <section className="card p-6" aria-labelledby="appearance-heading">
         <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
@@ -276,17 +330,23 @@ export function Profile() {
             )}
             <div>
               <h3 id="appearance-heading" className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                Appearance &amp; Theme
+                {isHindi ? 'दिखावट और थीम' : 'Appearance & Theme'}
               </h3>
             </div>
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            {savingTheme ? 'Saving...' : `Current: ${theme === 'dark' ? 'Dark mode' : 'Light mode'}`}
+            {savingTheme
+              ? t('common.saving')
+              : isHindi
+                ? `वर्तमान: ${theme === 'dark' ? 'डार्क मोड' : 'लाइट मोड'}`
+                : `Current: ${theme === 'dark' ? 'Dark mode' : 'Light mode'}`}
           </span>
         </div>
 
         <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-          Choose between light and dark mode. Your preference is saved to your account for future sessions.
+          {isHindi
+            ? 'लाइट और डार्क मोड के बीच चुनें। आपकी पसंद भविष्य के लिए सेव की जाती है।'
+            : 'Choose between light and dark mode. Your preference is saved to your account for future sessions.'}
         </p>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

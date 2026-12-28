@@ -19,12 +19,15 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
 import { inventoryApi } from '../api/endpoints';
 import { can } from '../utils/permissions';
 import { StatusBadge } from '../components/StatusBadge';
+import { LanguageToggle } from '../components/LanguageToggle';
 
 export function AppLayout() {
   const { user, logout } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -36,20 +39,20 @@ export function AppLayout() {
   const lowStockCount = Array.isArray(lowStockItems) ? lowStockItems.length : 0;
 
   const navItems = [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/products', label: 'Products', icon: Package },
-    { to: '/inventory', label: 'Inventory', icon: Warehouse, badge: lowStockCount },
-    { to: '/orders', label: 'Orders', icon: ShoppingCart },
-    { to: '/customers', label: 'Customers', icon: Users },
+    { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
+    { to: '/products', label: t('nav.products'), icon: Package },
+    { to: '/inventory', label: t('nav.inventory'), icon: Warehouse, badge: lowStockCount },
+    { to: '/orders', label: t('nav.orders'), icon: ShoppingCart },
+    { to: '/customers', label: t('nav.customers'), icon: Users },
     ...(can(user?.role, 'ai:view')
       ? [
-          { to: '/ai/insights', label: 'AI Insights', icon: Sparkles },
-          { to: '/ai/chat', label: 'AI Assistant', icon: Bot },
-          { to: '/ai/documents', label: 'AI Documents', icon: FileText },
+          { to: '/ai/insights', label: t('nav.aiInsights'), icon: Sparkles },
+          { to: '/ai/chat', label: t('nav.aiAssistant'), icon: Bot },
+          { to: '/ai/documents', label: t('nav.aiDocuments'), icon: FileText },
         ]
       : []),
-    ...(can(user?.role, 'team:manage') ? [{ to: '/team', label: 'Team', icon: UserCog }] : []),
-    { to: '/profile', label: 'Profile & Settings', icon: Settings },
+    ...(can(user?.role, 'team:manage') ? [{ to: '/team', label: t('nav.team'), icon: UserCog }] : []),
+    { to: '/profile', label: t('nav.profile'), icon: Settings },
   ];
 
   const handleLogout = async () => {
@@ -94,9 +97,9 @@ export function AppLayout() {
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white text-slate-900 dark:border-white/10 dark:bg-[#050E1C] dark:text-[#FBF3E4] md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto print:hidden">
         <div className="border-b border-slate-200 px-5 py-4 dark:border-white/10">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#FBF3E4]/60">Company</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#FBF3E4]/60">{t('common.company')}</p>
           <p className="mt-0.5 truncate text-base font-bold text-slate-900 dark:text-[#FBF3E4]" title={user?.tenantName}>
-            {user?.tenantName || 'Workspace'}
+            {user?.tenantName || t('common.workspace')}
           </p>
         </div>
         {renderLinks()}
@@ -109,15 +112,15 @@ export function AppLayout() {
           <aside className="relative z-10 flex w-64 flex-col bg-white text-slate-900 shadow-xl dark:bg-[#050E1C] dark:text-[#FBF3E4]">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/10">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#FBF3E4]/60">Company</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#FBF3E4]/60">{t('common.company')}</p>
                 <p className="mt-0.5 truncate text-base font-bold text-slate-900 dark:text-[#FBF3E4]">
-                  {user?.tenantName || 'Workspace'}
+                  {user?.tenantName || t('common.workspace')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                aria-label="Close menu"
+                aria-label={t('common.closeMenu')}
                 className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-[#FBF3E4]/75 dark:hover:bg-white/10 dark:hover:text-[#FBF3E4]"
               >
                 <X className="h-5 w-5" />
@@ -135,7 +138,7 @@ export function AppLayout() {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              aria-label="Open menu"
+              aria-label={t('common.openMenu')}
               className="rounded-lg p-1.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Menu className="h-5 w-5" />
@@ -146,9 +149,10 @@ export function AppLayout() {
           </div>
 
           <div className="ml-auto flex items-center gap-3">
+            <LanguageToggle compact />
             <Link
               to="/profile"
-              title="Profile & Settings"
+              title={t('nav.profile')}
               className="flex items-center gap-2 rounded-lg px-2 py-1 transition hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               {user?.avatarUrl ? (
@@ -171,7 +175,7 @@ export function AppLayout() {
               className="btn-secondary px-3 py-1.5 text-xs"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>Logout</span>
+              <span>{t('common.logout')}</span>
             </button>
           </div>
         </header>
@@ -182,22 +186,16 @@ export function AppLayout() {
             <div className="flex items-center gap-2">
               <MailWarning className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
-                {user?.pendingEmail ? (
-                  <>
-                    Please verify your new email address (<strong>{user.pendingEmail}</strong>) to complete the change.
-                  </>
-                ) : (
-                  <>
-                    Your email address (<strong>{user?.email}</strong>) is not verified yet. Please verify to keep your account secure.
-                  </>
-                )}
+                {user?.pendingEmail
+                  ? t('banner.verifyPendingEmail', { email: user.pendingEmail })
+                  : t('banner.verifyEmail', { email: user?.email })}
               </span>
             </div>
             <Link
               to="/onboarding/verify-email"
               className="font-semibold text-amber-900 dark:text-amber-200 underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
             >
-              Verify email
+              {t('banner.verifyAction')}
             </Link>
           </div>
         )}
@@ -207,13 +205,13 @@ export function AppLayout() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/15 px-4 py-2 text-xs text-indigo-900 dark:text-indigo-200 md:px-6 print:hidden">
             <div className="flex items-center gap-2">
               <KeyRound className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
-              <span>You are using a temporary password. Please set your own password from Profile.</span>
+              <span>{t('banner.tempPassword')}</span>
             </div>
             <Link
               to="/profile"
               className="font-semibold text-indigo-900 dark:text-indigo-200 underline underline-offset-2 hover:text-indigo-700 dark:hover:text-indigo-300"
             >
-              Change password
+              {t('banner.changePassword')}
             </Link>
           </div>
         )}
