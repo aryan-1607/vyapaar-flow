@@ -442,6 +442,7 @@ function AssistantMessage({
 export function AiChat() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { isHindi } = useI18n();
   const [activeConvId, setActiveConvId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -750,8 +751,12 @@ export function AiChat() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="AI Assistant"
-        subtitle="Ask questions about your sales, stock, reorders, and customers (read-only)"
+        title={isHindi ? 'AI सहायक' : 'AI Assistant'}
+        subtitle={
+          isHindi
+            ? 'अपनी बिक्री, स्टॉक, रीऑर्डर और ग्राहकों के बारे में सवाल पूछें (केवल पढ़ने योग्य)'
+            : 'Ask questions about your sales, stock, reorders, and customers (read-only)'
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {usage && (
@@ -763,11 +768,11 @@ export function AiChat() {
                         usage.fallbackActive ? 'bg-amber-500' : 'bg-emerald-500'
                       }`}
                     />
-                    {usage.fallbackActive ? 'Built-in' : 'AI'}
+                    {usage.fallbackActive ? (isHindi ? 'बिल्ट-इन' : 'Built-in') : 'AI'}
                   </span>
                   <span className="text-slate-500 dark:text-slate-400">
                     <span className="font-semibold text-slate-900 dark:text-slate-100">{usage.used}</span>/{usage.limit}{' '}
-                    queries
+                    {isHindi ? 'सवाल' : 'queries'}
                   </span>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
@@ -780,7 +785,7 @@ export function AiChat() {
             )}
             <button type="button" onClick={startNewChat} disabled={streaming} className="btn-secondary text-xs">
               <MessageSquarePlus className="h-4 w-4" />
-              New chat
+              {isHindi ? 'नई चैट' : 'New chat'}
             </button>
           </div>
         }
@@ -800,7 +805,7 @@ export function AiChat() {
         {/* Conversation History Sidebar */}
         <div className="card flex max-h-[640px] flex-col p-3 lg:col-span-1">
           <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-            Recent Chats
+            {isHindi ? 'हाल की चैट' : 'Recent Chats'}
           </p>
           <div className="relative mb-2">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -808,8 +813,8 @@ export function AiChat() {
               type="search"
               value={convSearch}
               onChange={(e) => setConvSearch(e.target.value)}
-              placeholder="Search chats..."
-              aria-label="Search conversations"
+              placeholder={isHindi ? 'चैट खोजें...' : 'Search chats...'}
+              aria-label={isHindi ? 'बातचीत खोजें' : 'Search conversations'}
               className="input py-1.5 pl-8 text-xs"
             />
           </div>
@@ -820,7 +825,9 @@ export function AiChat() {
               </div>
             ) : !conversations.length ? (
               <p className="px-2 py-4 text-xs text-slate-400 dark:text-slate-500">
-                {debouncedSearch ? 'No conversations match your search.' : 'No conversations yet.'}
+                {debouncedSearch
+                  ? (isHindi ? 'आपकी खोज से मेल खाने वाली कोई बातचीत नहीं।' : 'No conversations match your search.')
+                  : (isHindi ? 'अभी कोई बातचीत नहीं है।' : 'No conversations yet.')}
               </p>
             ) : (
               <div className="space-y-1">
@@ -920,10 +927,12 @@ export function AiChat() {
                   <Bot className="h-6 w-6" />
                 </div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Ask anything about your workspace
+                  {isHindi ? 'अपने कार्यक्षेत्र के बारे में कुछ भी पूछें' : 'Ask anything about your workspace'}
                 </h2>
                 <p className="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
-                  All answers come strictly from your company&apos;s own data using safe read-only analytics tools.
+                  {isHindi
+                    ? 'सभी उत्तर सुरक्षित केवल-पढ़ने योग्य एनालिटिक्स टूल का उपयोग करके सीधे आपकी कंपनी के डेटा से आते हैं।'
+                    : "All answers come strictly from your company's own data using safe read-only analytics tools."}
                 </p>
                 <div className="mt-4 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-0.5 text-[11px] dark:border-slate-800 dark:bg-slate-900">
                   <Languages className="ml-1.5 h-3 w-3 text-slate-400" />
@@ -960,8 +969,9 @@ export function AiChat() {
                 </div>
                 <p className="mt-5 flex max-w-md items-start gap-1.5 text-[11px] text-slate-400 dark:text-slate-500">
                   <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none" />
-                  Only your question and the compact results needed to answer it are sent to the configured AI provider.
-                  Data is scoped to your workspace.
+                  {isHindi
+                    ? 'केवल आपका प्रश्न और उत्तर देने के लिए आवश्यक संक्षिप्त परिणाम ही कॉन्फ़िगर किए गए AI प्रदाता को भेजे जाते हैं। डेटा आपके कार्यक्षेत्र तक सीमित है।'
+                    : 'Only your question and the compact results needed to answer it are sent to the configured AI provider. Data is scoped to your workspace.'}
                 </p>
               </div>
             ) : (
@@ -1015,16 +1025,16 @@ export function AiChat() {
                 disabled={streaming || quotaExceeded}
                 placeholder={
                   streaming
-                    ? 'Answering… press Stop to cancel'
-                    : 'Ask about sales, low stock, top products, or reorders...'
+                    ? (isHindi ? 'जवाब दिया जा रहा है… रद्द करने के लिए रोकें दबाएं' : 'Answering… press Stop to cancel')
+                    : (isHindi ? 'बिक्री, कम स्टॉक, शीर्ष उत्पादों या रीऑर्डर के बारे में पूछें...' : 'Ask about sales, low stock, top products, or reorders...')
                 }
-                aria-label="Message the AI assistant"
+                aria-label={isHindi ? 'AI सहायक को संदेश भेजें' : 'Message the AI assistant'}
                 className="input flex-1"
               />
               {streaming ? (
-                <button type="button" onClick={handleStop} className="btn-secondary px-4" aria-label="Stop generating">
+                <button type="button" onClick={handleStop} className="btn-secondary px-4" aria-label={isHindi ? 'बंद करें' : 'Stop generating'}>
                   <Square className="h-3.5 w-3.5 fill-current" />
-                  Stop
+                  {isHindi ? 'रोकें' : 'Stop'}
                 </button>
               ) : (
                 <button
@@ -1033,14 +1043,15 @@ export function AiChat() {
                   className="btn-primary px-4"
                 >
                   <Send className="h-4 w-4" />
-                  Send
+                  {isHindi ? 'भेजें' : 'Send'}
                 </button>
               )}
             </div>
             <p className="mt-2 flex items-start gap-1.5 text-[10px] text-slate-400 dark:text-slate-500">
               <ShieldCheck className="mt-0.5 h-3 w-3 flex-none" />
-              Read-only assistant. Only your question and the compact results needed to answer it are sent to the
-              configured AI provider. AI can make mistakes — verify important numbers.
+              {isHindi
+                ? 'केवल पढ़ने योग्य सहायक। केवल आपका प्रश्न और आवश्यक संक्षिप्त परिणाम ही AI प्रदाता को भेजे जाते हैं। AI गलतियाँ कर सकता है — महत्वपूर्ण संख्याओं की जांच करें।'
+                : 'Read-only assistant. Only your question and the compact results needed to answer it are sent to the configured AI provider. AI can make mistakes — verify important numbers.'}
             </p>
           </form>
         </div>
