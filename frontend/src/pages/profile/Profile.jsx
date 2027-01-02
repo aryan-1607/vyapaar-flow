@@ -223,8 +223,12 @@ export function Profile() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
-        title="Profile & Settings"
-        subtitle="Manage your appearance, personal details, company info, and password"
+        title={isHindi ? 'प्रोफ़ाइल और सेटिंग्स' : 'Profile & Settings'}
+        subtitle={
+          isHindi
+            ? 'अपनी दिखावट, व्यक्तिगत विवरण, कंपनी की जानकारी और पासवर्ड मैनेज करें'
+            : 'Manage your appearance, personal details, company info, and password'
+        }
       />
 
       {/* Summary Banner */}
@@ -366,8 +370,12 @@ export function Profile() {
                 <Sun className="h-5 w-5" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Light mode</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Warm daylight workspace</p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  {isHindi ? 'लाइट मोड' : 'Light mode'}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {isHindi ? 'उजला कार्यक्षेत्र थीम' : 'Warm daylight workspace'}
+                </p>
               </div>
             </div>
             {theme === 'light' && (
@@ -393,8 +401,12 @@ export function Profile() {
                 <Moon className="h-5 w-5" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Dark mode</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Default low-light workspace</p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  {isHindi ? 'डार्क मोड' : 'Dark mode'}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {isHindi ? 'कम रोशनी वाला कार्यक्षेत्र थीम' : 'Default low-light workspace'}
+                </p>
               </div>
             </div>
             {theme === 'dark' && (
@@ -410,7 +422,9 @@ export function Profile() {
       <form onSubmit={personalForm.handleSubmit(onPersonalSubmit)} className="card p-6">
         <div className="mb-5 flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
           <User className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Personal information</h3>
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            {isHindi ? 'व्यक्तिगत जानकारी' : 'Personal information'}
+          </h3>
         </div>
 
         {/* Avatar controls */}
@@ -442,7 +456,7 @@ export function Profile() {
                 className="btn-secondary px-3 py-1.5 text-xs"
               >
                 <Camera className="h-3.5 w-3.5" />
-                Upload photo
+                {isHindi ? 'फ़ोटो अपलोड करें' : 'Upload photo'}
               </button>
               {avatarPreview && (
                 <button
@@ -454,7 +468,7 @@ export function Profile() {
                   className="btn-secondary px-3 py-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Remove
+                  {isHindi ? 'हटाएं' : 'Remove'}
                 </button>
               )}
             </div>
@@ -473,27 +487,31 @@ export function Profile() {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <FormField
-            label="Full name"
+            label={isHindi ? 'पूरा नाम' : 'Full name'}
             type="text"
             error={personalForm.formState.errors.name?.message}
             {...personalForm.register('name', {
-              required: 'Required',
-              minLength: { value: 2, message: 'At least 2 characters' },
-              maxLength: { value: 100, message: 'Max 100 characters' },
+              required: isHindi ? 'आवश्यक' : 'Required',
+              minLength: { value: 2, message: isHindi ? 'कम से कम 2 अक्षर' : 'At least 2 characters' },
+              maxLength: { value: 100, message: isHindi ? 'अधिकतम 100 अक्षर' : 'Max 100 characters' },
             })}
           />
 
           <div>
             <FormField
-              label="Email"
+              label={isHindi ? 'ईमेल' : 'Email'}
               type="email"
-              hint="Changing your email sends a verification code to the new address."
+              hint={
+                isHindi
+                  ? 'ईमेल बदलने पर नए पते पर सत्यापन कोड भेजा जाता है।'
+                  : 'Changing your email sends a verification code to the new address.'
+              }
               error={personalForm.formState.errors.email?.message}
               {...personalForm.register('email', {
-                required: 'Required',
+                required: isHindi ? 'आवश्यक' : 'Required',
                 pattern: {
                   value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                  message: 'Enter a valid email address',
+                  message: isHindi ? 'सही ईमेल पता दर्ज करें' : 'Enter a valid email address',
                 },
               })}
             />
@@ -508,34 +526,34 @@ export function Profile() {
           </div>
 
           <FormField
-            label="Phone"
+            label={isHindi ? 'फ़ोन नंबर' : 'Phone'}
             type="text"
             placeholder="+91 98765 43210"
             error={personalForm.formState.errors.phone?.message}
             {...personalForm.register('phone', {
-              maxLength: { value: 30, message: 'Max 30 characters' },
+              maxLength: { value: 30, message: isHindi ? 'अधिकतम 30 अक्षर' : 'Max 30 characters' },
             })}
           />
 
           <FormField
-            label="Job title / Designation"
+            label={isHindi ? 'पद / डेज़िग्नेशन' : 'Job title / Designation'}
             type="text"
-            placeholder="e.g. Operations Manager"
+            placeholder={isHindi ? 'उदा. ऑपरेशंस मैनेजर' : 'e.g. Operations Manager'}
             error={personalForm.formState.errors.jobTitle?.message}
             {...personalForm.register('jobTitle', {
-              maxLength: { value: 100, message: 'Max 100 characters' },
+              maxLength: { value: 100, message: isHindi ? 'अधिकतम 100 अक्षर' : 'Max 100 characters' },
             })}
           />
 
           <div className="md:col-span-2">
             <FormField
-              label="Bio / About"
+              label={isHindi ? 'बायो / परिचय' : 'Bio / About'}
               as="textarea"
               rows={3}
-              placeholder="Tell us a bit about yourself..."
+              placeholder={isHindi ? 'अपने बारे में कुछ बताएं...' : 'Tell us a bit about yourself...'}
               error={personalForm.formState.errors.bio?.message}
               {...personalForm.register('bio', {
-                maxLength: { value: 500, message: 'Max 500 characters' },
+                maxLength: { value: 500, message: isHindi ? 'अधिकतम 500 अक्षर' : 'Max 500 characters' },
               })}
             />
           </div>
@@ -543,7 +561,7 @@ export function Profile() {
 
         <div className="mt-5 flex justify-end border-t border-slate-200 dark:border-slate-800 pt-4">
           <button type="submit" disabled={personalMutation.isPending} className="btn-primary">
-            {personalMutation.isPending ? 'Saving...' : 'Save profile'}
+            {personalMutation.isPending ? (isHindi ? 'सेव हो रहा है...' : 'Saving...') : (isHindi ? 'प्रोफ़ाइल सेव करें' : 'Save profile')}
           </button>
         </div>
       </form>
@@ -553,7 +571,9 @@ export function Profile() {
         <div className="mb-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <Building2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Company information</h3>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              {isHindi ? 'कंपनी की जानकारी' : 'Company information'}
+            </h3>
           </div>
           <span className="rounded-full bg-indigo-50 dark:bg-indigo-500/15 px-2.5 py-0.5 text-xs font-semibold uppercase text-indigo-700 dark:text-indigo-300">
             {user?.plan || 'free'} plan
@@ -562,19 +582,21 @@ export function Profile() {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <FormField
-            label="Company name"
+            label={isHindi ? 'कंपनी का नाम' : 'Company name'}
             type="text"
             disabled={!canEditCompany}
-            hint={!canEditCompany ? 'Only an owner or admin can change the company name.' : undefined}
+            hint={!canEditCompany ? (isHindi ? 'केवल ओनर या एडमिन कंपनी का नाम बदल सकते हैं।' : 'Only an owner or admin can change the company name.') : undefined}
             error={companyForm.formState.errors.companyName?.message}
             {...companyForm.register('companyName', {
-              required: 'Required',
-              minLength: { value: 2, message: 'At least 2 characters' },
-              maxLength: { value: 100, message: 'Max 100 characters' },
+              required: isHindi ? 'आवश्यक' : 'Required',
+              minLength: { value: 2, message: isHindi ? 'कम से कम 2 अक्षर' : 'At least 2 characters' },
+              maxLength: { value: 100, message: isHindi ? 'अधिकतम 100 अक्षर' : 'Max 100 characters' },
             })}
           />
           <div>
-            <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Industry &amp; Inventory Focus</p>
+            <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">
+              {isHindi ? 'उद्योग और स्टॉक फोकस' : 'Industry & Inventory Focus'}
+            </p>
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-3 py-2 text-sm text-slate-700 dark:text-slate-300">
               <p className="font-medium text-slate-900 dark:text-slate-100">
                 {user?.organization?.industry || 'Not configured'}
@@ -589,10 +611,10 @@ export function Profile() {
         {canEditCompany && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800 pt-4">
             <Link to="/onboarding/organization" className="btn-secondary text-xs">
-              Edit Full Organization &amp; Inventory Setup
+              {isHindi ? 'पूरा संगठन और स्टॉक सेटअप बदलें' : 'Edit Full Organization & Inventory Setup'}
             </Link>
             <button type="submit" disabled={companyMutation.isPending} className="btn-primary">
-              {companyMutation.isPending ? 'Saving...' : 'Save company'}
+              {companyMutation.isPending ? (isHindi ? 'सेव हो रहा है...' : 'Saving...') : (isHindi ? 'कंपनी सेव करें' : 'Save company')}
             </button>
           </div>
         )}
@@ -603,13 +625,17 @@ export function Profile() {
         <div className="mb-5 flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
           <KeyRound className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
           <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            {user?.hasPassword ? 'Change password' : 'Set a password'}
+            {user?.hasPassword
+              ? (isHindi ? 'पासवर्ड बदलें' : 'Change password')
+              : (isHindi ? 'पासवर्ड सेट करें' : 'Set a password')}
           </h3>
         </div>
 
         {!user?.hasPassword && (
           <p className="mb-4 rounded-lg border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/15 px-3.5 py-2.5 text-xs text-blue-800 dark:text-blue-300">
-            You signed up with Google. You can set a password here if you also want to sign in with email and password.
+            {isHindi
+              ? 'आपने Google से साइन अप किया है। यदि आप ईमेल और पासवर्ड से भी लॉगिन करना चाहते हैं तो यहाँ पासवर्ड सेट कर सकते हैं।'
+              : 'You signed up with Google. You can set a password here if you also want to sign in with email and password.'}
           </p>
         )}
 
@@ -617,38 +643,38 @@ export function Profile() {
           {user?.hasPassword && (
             <div className="md:col-span-2 md:max-w-md">
               <FormField
-                label="Current password"
+                label={isHindi ? 'वर्तमान पासवर्ड' : 'Current password'}
                 type="password"
                 autoComplete="current-password"
                 error={passwordForm.formState.errors.currentPassword?.message}
                 {...passwordForm.register('currentPassword', {
-                  required: 'Required',
+                  required: isHindi ? 'आवश्यक' : 'Required',
                 })}
               />
             </div>
           )}
 
           <FormField
-            label="New password"
+            label={isHindi ? 'नया पासवर्ड' : 'New password'}
             type="password"
             autoComplete="new-password"
-            hint="At least 8 characters"
+            hint={isHindi ? 'कम से कम 8 अक्षर' : 'At least 8 characters'}
             error={passwordForm.formState.errors.newPassword?.message}
             {...passwordForm.register('newPassword', {
-              required: 'Required',
-              minLength: { value: 8, message: 'At least 8 characters' },
-              maxLength: { value: 72, message: 'Max 72 characters' },
+              required: isHindi ? 'आवश्यक' : 'Required',
+              minLength: { value: 8, message: isHindi ? 'कम से कम 8 अक्षर' : 'At least 8 characters' },
+              maxLength: { value: 72, message: isHindi ? 'अधिकतम 72 अक्षर' : 'Max 72 characters' },
             })}
           />
 
           <FormField
-            label="Confirm new password"
+            label={isHindi ? 'नए पासवर्ड की पुष्टि करें' : 'Confirm new password'}
             type="password"
             autoComplete="new-password"
             error={passwordForm.formState.errors.confirmPassword?.message}
             {...passwordForm.register('confirmPassword', {
-              required: 'Required',
-              validate: (val) => val === newPwdValue || 'Passwords do not match',
+              required: isHindi ? 'आवश्यक' : 'Required',
+              validate: (val) => val === newPwdValue || (isHindi ? 'पासवर्ड मेल नहीं खाते' : 'Passwords do not match'),
             })}
           />
         </div>
@@ -656,10 +682,10 @@ export function Profile() {
         <div className="mt-5 flex justify-end border-t border-slate-200 dark:border-slate-800 pt-4">
           <button type="submit" disabled={passwordMutation.isPending} className="btn-primary">
             {passwordMutation.isPending
-              ? 'Updating...'
+              ? (isHindi ? 'अपडेट हो रहा है...' : 'Updating...')
               : user?.hasPassword
-              ? 'Update password'
-              : 'Set password'}
+              ? (isHindi ? 'पासवर्ड अपडेट करें' : 'Update password')
+              : (isHindi ? 'पासवर्ड सेट करें' : 'Set password')}
           </button>
         </div>
       </form>
@@ -667,9 +693,13 @@ export function Profile() {
       {/* N4: Session security / Logout everywhere */}
       <div className="card flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Active sessions</h3>
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            {isHindi ? 'सक्रिय सत्र' : 'Active sessions'}
+          </h3>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            Sign out of VyaparFlow across all browsers and devices immediately.
+            {isHindi
+              ? 'सभी ब्राउज़र और डिवाइस से VyaparFlow से तुरंत लॉग आउट करें।'
+              : 'Sign out of VyaparFlow across all browsers and devices immediately.'}
           </p>
         </div>
         <button
@@ -679,7 +709,9 @@ export function Profile() {
           className="btn-danger"
         >
           <LogOut className="h-4 w-4" />
-          {loggingOutAll ? 'Signing out...' : 'Log out everywhere'}
+          {loggingOutAll
+            ? (isHindi ? 'लॉग आउट हो रहा है...' : 'Signing out...')
+            : (isHindi ? 'हर जगह से लॉग आउट करें' : 'Log out everywhere')}
         </button>
       </div>
     </div>

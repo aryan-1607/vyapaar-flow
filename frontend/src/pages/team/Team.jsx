@@ -379,10 +379,20 @@ export function Team() {
       {/* Role Reference */}
       <div className="card p-5">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-          Role Permissions Guide
+          {isHindi ? 'भूमिका अनुमति मार्गदर्शिका' : 'Role Permissions Guide'}
         </h3>
         <div className="grid grid-cols-1 gap-2 text-xs text-slate-600 dark:text-slate-400 sm:grid-cols-2 lg:grid-cols-3">
-          {Object.entries(ROLE_DESCRIPTIONS).map(([role, desc]) => (
+          {Object.entries(
+            isHindi
+              ? {
+                  owner: 'Owner: एडमिन और बिलिंग सहित पूरे कार्यक्षेत्र का नियंत्रण',
+                  admin: 'Admin: टीम के सदस्यों, सेटिंग्स, सामान, ऑर्डर और AI का प्रबंधन',
+                  manager: 'Manager: सामान, ऑर्डर, स्टॉक समायोजन, ग्राहक और AI का प्रबंधन',
+                  staff: 'Staff: ऑर्डर बनाएं, ग्राहक मैनेज करें, स्टॉक देखें',
+                  viewer: 'Viewer: पूरे कार्यक्षेत्र में केवल देखने की अनुमति',
+                }
+              : ROLE_DESCRIPTIONS
+          ).map(([role, desc]) => (
             <div key={role} className="flex items-start gap-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 p-2.5">
               <StatusBadge value={role} />
               <span>{desc.split(': ')[1]}</span>

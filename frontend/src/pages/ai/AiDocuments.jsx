@@ -355,13 +355,15 @@ export function AiDocuments() {
           <div className="card p-5">
             <div className="mb-3 flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Add a bill or invoice</h2>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                {isHindi ? 'बिल या चालान जोड़ें' : 'Add a bill or invoice'}
+              </h2>
             </div>
 
             <div className="mb-4 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-800 dark:bg-slate-800/50">
               {[
-                ['paste', 'Paste text', ClipboardPaste],
-                ['upload', 'Upload file', Upload],
+                ['paste', isHindi ? 'टेक्स्ट पेस्ट करें' : 'Paste text', ClipboardPaste],
+                ['upload', isHindi ? 'फ़ाइल अपलोड करें' : 'Upload file', Upload],
               ].map(([key, label, Icon]) => (
                 <button
                   key={key}
@@ -382,7 +384,9 @@ export function AiDocuments() {
             {sourceTab === 'paste' ? (
               <div className="space-y-3">
                 <div>
-                  <label className="label" htmlFor="doc-filename">File name (for your records)</label>
+                  <label className="label" htmlFor="doc-filename">
+                    {isHindi ? 'फ़ाइल का नाम (आपके रिकॉर्ड के लिए)' : 'File name (for your records)'}
+                  </label>
                   <input
                     id="doc-filename"
                     value={filename}
@@ -392,7 +396,9 @@ export function AiDocuments() {
                   />
                 </div>
                 <div>
-                  <label className="label" htmlFor="doc-text">Bill text</label>
+                  <label className="label" htmlFor="doc-text">
+                    {isHindi ? 'बिल टेक्स्ट' : 'Bill text'}
+                  </label>
                   <textarea
                     id="doc-text"
                     value={text}
@@ -402,11 +408,15 @@ export function AiDocuments() {
                     placeholder={'Supplier: Sharma Traders\nInvoice No: PINV-2026-014\nDate: 24/12/2026\n\nBasmati Rice 5kg  RICE-001  2  100.00  200.00\nGrand Total: 200.00'}
                   />
                   <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Paste rows from a bill, CSV or tab-separated table. Parsing happens on your server with a deterministic parser.
+                    {isHindi
+                      ? 'बिल, CSV या टैब से अलग की गई तालिका की पंक्तियाँ पेस्ट करें। पार्सिंग आपके सर्वर पर होती है।'
+                      : 'Paste rows from a bill, CSV or tab-separated table. Parsing happens on your server with a deterministic parser.'}
                   </p>
                 </div>
                 <button type="button" onClick={handleExtractText} disabled={extracting} className="btn-primary w-full justify-center">
-                  {extracting ? 'Extracting…' : 'Extract details for review'}
+                  {extracting
+                    ? (isHindi ? 'निकाला जा रहा है…' : 'Extracting…')
+                    : (isHindi ? 'समीक्षा के लिए विवरण निकालें' : 'Extract details for review')}
                 </button>
               </div>
             ) : (
@@ -440,14 +450,22 @@ export function AiDocuments() {
 
           <div className="card overflow-hidden">
             <div className="border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Recent documents</h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Only you can see your uploaded drafts and their review status</p>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                {isHindi ? 'हाल के दस्तावेज़' : 'Recent documents'}
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {isHindi
+                  ? 'केवल आप अपने अपलोड किए गए ड्राफ़्ट और उनकी समीक्षा स्थिति देख सकते हैं'
+                  : 'Only you can see your uploaded drafts and their review status'}
+              </p>
             </div>
             {docsQuery.isLoading ? (
               <div className="flex justify-center py-8"><Spinner size="md" /></div>
             ) : !docs.length ? (
               <div className="px-5 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                No documents yet. Add a bill on the left to get started.
+                {isHindi
+                  ? 'अभी कोई दस्तावेज़ नहीं है। शुरू करने के लिए बाईं ओर एक बिल जोड़ें।'
+                  : 'No documents yet. Add a bill on the left to get started.'}
               </div>
             ) : (
               <ul className="max-h-[28rem] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
@@ -484,9 +502,13 @@ export function AiDocuments() {
             {!selectedId ? (
               <div className="py-16 text-center">
                 <ShieldCheck className="mx-auto h-10 w-10 text-slate-300 dark:text-slate-600" />
-                <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">Nothing to review yet</p>
+                <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">
+                  {isHindi ? 'अभी समीक्षा के लिए कुछ नहीं है' : 'Nothing to review yet'}
+                </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Extract a bill or pick a recent document. Every extracted value stays editable until you confirm.
+                  {isHindi
+                    ? 'कोई बिल निकालें या हाल का दस्तावेज़ चुनें। पुष्टि करने तक हर मान संपादन योग्य रहता है।'
+                    : 'Extract a bill or pick a recent document. Every extracted value stays editable until you confirm.'}
                 </p>
               </div>
             ) : docQuery.isLoading ? (

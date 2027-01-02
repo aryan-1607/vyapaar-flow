@@ -26,50 +26,67 @@ const INVENTORY_TYPES = [
   {
     id: 'Track & manage Inventory',
     title: 'Track & manage Inventory',
+    titleHi: 'स्टॉक ट्रैक और मैनेज करें',
     description: 'Real-time stock visibility, reorder alerts, SKU & batch/serial tracking',
+    descriptionHi: 'रियल-टाइम स्टॉक जानकारी, रीऑर्डर अलर्ट, SKU और बैच/सीरियल ट्रैकिंग',
     badge: 'Most Popular',
+    badgeHi: 'सबसे लोकप्रिय',
     icon: Truck,
   },
   {
     id: 'Manage warehouses',
     title: 'Manage warehouses & bins',
+    titleHi: 'गोदाम और बिन मैनेज करें',
     description: 'Multi-location stock, inter-warehouse transfers, bin & zone tracking',
+    descriptionHi: 'मल्टी-लोकेशन स्टॉक, गोदाम ट्रांसफ़र, बिन और ज़ोन ट्रैकिंग',
     icon: Warehouse,
   },
   {
     id: 'Sell across multiple channels',
     title: 'Sell across multiple channels',
+    titleHi: 'कई चैनलों पर बेचें',
     description: 'List, sell, and fulfill orders across Shopify, Amazon, Flipkart & B2B',
+    descriptionHi: 'Shopify, Amazon, Flipkart और B2B पर ऑर्डर लिस्ट, बेचें और पूरा करें',
     icon: ShoppingBag,
   },
   {
     id: 'Manufacture or assemble products',
     title: 'Manufacture or assemble products',
+    titleHi: 'उत्पाद बनाएं या असेंबल करें',
     description: 'Bills of materials (BOM), kitting, assemblies & component tracking',
+    descriptionHi: 'सामग्री बिल (BOM), किटिंग, असेंबली और कंपोनेंट ट्रैकिंग',
     icon: Factory,
   },
   {
     id: 'Purchase and Supplier management',
     title: 'Purchase & Supplier management',
+    titleHi: 'खरीद और सप्लायर प्रबंधन',
     description: 'Purchase orders, vendor management, goods receipt (GRN) & receiving',
+    descriptionHi: 'परचेज़ ऑर्डर, वेंडर प्रबंधन, माल प्राप्ति (GRN) और रिसीविंग',
     icon: PackageCheck,
   },
   {
     id: 'Wholesale & B2B distribution',
     title: 'Wholesale & B2B distribution',
+    titleHi: 'थोक और B2B वितरण',
     description: 'Bulk tier pricing, GST invoicing, dispatch tracking & credit control',
+    descriptionHi: 'थोक मूल्य, GST बिलिंग, डिस्पैच ट्रैकिंग और क्रेडिट नियंत्रण',
     icon: Building,
   },
   {
     id: 'Retail & POS billing',
     title: 'Retail & quick counter billing',
+    titleHi: 'रिटेल और तेज़ काउंटर बिलिंग',
     description: 'Fast walk-in checkout, returns handling, barcode & receipt workflows',
+    descriptionHi: 'तेज़ वॉक-इन चेकआउट, रिटर्न, बारकोड और रसीद वर्कफ़्लो',
     icon: Store,
   },
   {
     id: 'Something else',
     title: 'Something else / Custom setup',
+    titleHi: 'कुछ और / कस्टम सेटअप',
     description: 'Looking for flexibility? Explore all VyaparFlow inventory & order tools',
+    descriptionHi: 'लचीलापन चाहिए? VyaparFlow के सभी स्टॉक और ऑर्डर टूल देखें',
     icon: Boxes,
   },
 ];
@@ -187,14 +204,18 @@ export function InventoryType() {
                   </span>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.title}</span>
+                      <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {isHindi ? item.titleHi : item.title}
+                      </span>
                       {item.badge && (
                         <span className="rounded-full bg-amber-100 dark:bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300">
-                          {item.badge}
+                          {isHindi ? item.badgeHi : item.badge}
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{item.description}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                      {isHindi ? item.descriptionHi : item.description}
+                    </p>
                   </div>
                 </div>
 
