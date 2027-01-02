@@ -5,6 +5,7 @@ import { Copy, MailPlus, RefreshCw, Search, Trash2, UserPlus } from 'lucide-reac
 import toast from 'react-hot-toast';
 import { usersApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { formatDate, formatDateTime } from '../../utils/format';
 import { getErrorMessage } from '../../utils/errors';
 import { PageHeader } from '../../components/PageHeader';
@@ -24,6 +25,7 @@ const ROLE_DESCRIPTIONS = {
 
 export function Team() {
   const { user } = useAuth();
+  const { isHindi } = useI18n();
   const queryClient = useQueryClient();
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -161,12 +163,16 @@ export function Team() {
   const columns = [
     {
       key: 'name',
-      header: 'Member',
+      header: isHindi ? 'सदस्य' : 'Member',
       render: (r) => (
         <div>
           <p className="font-medium text-slate-900 dark:text-slate-100">
             {r.name}
-            {r.id === user?.id && <span className="ml-1.5 text-xs text-slate-400 dark:text-slate-500">(you)</span>}
+            {r.id === user?.id && (
+              <span className="ml-1.5 text-xs text-slate-400 dark:text-slate-500">
+                {isHindi ? '(आप)' : '(you)'}
+              </span>
+            )}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">{r.email}</p>
         </div>
@@ -174,7 +180,7 @@ export function Team() {
     },
     {
       key: 'role',
-      header: 'Role',
+      header: isHindi ? 'भूमिका' : 'Role',
       render: (r) => {
         const isLastOwner = r.role === 'owner' && activeOwnerCount <= 1;
         const canEditThisRole =
@@ -200,23 +206,26 @@ export function Team() {
     },
     {
       key: 'is_active',
-      header: 'Status',
+      header: isHindi ? 'स्थिति' : 'Status',
       render: (r) => (
         <StatusBadge
           value={r.is_active ? 'active' : 'archived'}
-          label={r.is_active ? 'Active' : 'Inactive'}
+          label={r.is_active ? (isHindi ? 'सक्रिय' : 'Active') : (isHindi ? 'निष्क्रिय' : 'Inactive')}
         />
       ),
     },
     {
       key: 'last_login_at',
-      header: 'Last login',
-      render: (r) => (r.last_login_at ? formatDateTime(r.last_login_at) : <span className="text-slate-400 dark:text-slate-500">Never</span>),
+      header: isHindi ? 'अंतिम लॉगिन' : 'Last login',
+      render: (r) =>
+        r.last_login_at
+          ? formatDateTime(r.last_login_at)
+          : <span className="text-slate-400 dark:text-slate-500">{isHindi ? 'कभी नहीं' : 'Never'}</span>,
     },
-    { key: 'created_at', header: 'Joined', render: (r) => formatDate(r.created_at) },
+    { key: 'created_at', header: isHindi ? 'जुड़ने की तारीख' : 'Joined', render: (r) => formatDate(r.created_at) },
     {
       key: 'actions',
-      header: 'Actions',
+      header: isHindi ? 'कार्य' : 'Actions',
       isAction: true,
       render: (r) => {
         const isSelf = r.id === user?.id;
@@ -231,7 +240,7 @@ export function Team() {
               onClick={() => statusMutation.mutate({ id: r.id, isActive: !r.is_active })}
               className="btn-secondary px-2.5 py-1 text-xs"
             >
-              {r.is_active ? 'Deactivate' : 'Activate'}
+              {r.is_active ? (isHindi ? 'निष्क्रिय करें' : 'Deactivate') : (isHindi ? 'सक्रिय करें' : 'Activate')}
             </button>
             <button
               type="button"
@@ -250,8 +259,12 @@ export function Team() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Team"
-        subtitle="Manage members, roles, permissions, and email invitations"
+        title={isHindi ? 'टीम' : 'Team'}
+        subtitle={
+          isHindi
+            ? 'सदस्यों, भूमिकाओं, अनुमतियों और ईमेल निमंत्रणों को मैनेज करें'
+            : 'Manage members, roles, permissions, and email invitations'
+        }
         actions={
           <>
             <button
@@ -264,7 +277,7 @@ export function Team() {
               className="btn-primary"
             >
               <MailPlus className="h-4 w-4" />
-              Invite by email
+              {isHindi ? 'ईमेल से आमंत्रित करें' : 'Invite by email'}
             </button>
             <button
               type="button"
@@ -275,7 +288,7 @@ export function Team() {
               className="btn-secondary"
             >
               <UserPlus className="h-4 w-4" />
-              Add directly
+              {isHindi ? 'सीधे जोड़ें' : 'Add directly'}
             </button>
           </>
         }
@@ -288,7 +301,11 @@ export function Team() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, email, role, status, or date..."
+            placeholder={
+              isHindi
+                ? 'नाम, ईमेल, भूमिका, स्थिति या तारीख से खोजें...'
+                : 'Search by name, email, role, status, or date...'
+            }
             className="input pl-9"
           />
         </div>
@@ -299,14 +316,20 @@ export function Team() {
         rows={filteredUsers}
         loading={isLoading}
         error={error}
-        emptyMessage={search.trim() ? 'No matching team members found.' : 'No team members yet.'}
+        emptyMessage={
+          search.trim()
+            ? (isHindi ? 'कोई मेल खाने वाला टीम सदस्य नहीं मिला।' : 'No matching team members found.')
+            : (isHindi ? 'अभी कोई टीम सदस्य नहीं है।' : 'No team members yet.')
+        }
       />
 
       {/* Pending Invitations */}
       {invites?.length > 0 && (
         <div className="card overflow-hidden">
           <div className="border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Pending Invitations</h2>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {isHindi ? 'लंबित निमंत्रण' : 'Pending Invitations'}
+            </h2>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-sm">

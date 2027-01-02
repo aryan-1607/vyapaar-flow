@@ -5,6 +5,7 @@ import { Minus, Plus, Search, Trash2, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { customersApi, ordersApi, productsApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { can } from '../../utils/permissions';
 import { formatMoney, toNumber } from '../../utils/format';
 import { calculateOrderTotals } from '../../utils/orderTotals';
@@ -15,6 +16,7 @@ import { CustomerFormModal } from '../customers/CustomerFormModal';
 
 export function OrderCreate() {
   const { user } = useAuth();
+  const { isHindi } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -191,7 +193,10 @@ export function OrderCreate() {
 
   return (
     <div>
-      <PageHeader title="Create Order" subtitle="Select products and review live totals" />
+      <PageHeader
+        title={isHindi ? 'ऑर्डर बनाएं' : 'Create Order'}
+        subtitle={isHindi ? 'सामान चुनें और लाइव कुल राशि देखें' : 'Select products and review live totals'}
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left: Customer + Products + Lines */}
@@ -199,7 +204,7 @@ export function OrderCreate() {
           {/* Customer Picker */}
           <div className="card p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Customer</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{isHindi ? 'ग्राहक' : 'Customer'}</h2>
               {can(user?.role, 'customer:write') && (
                 <button
                   type="button"
@@ -207,7 +212,7 @@ export function OrderCreate() {
                   className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
-                  New customer
+                  {isHindi ? 'नया ग्राहक' : 'New customer'}
                 </button>
               )}
             </div>
@@ -221,7 +226,7 @@ export function OrderCreate() {
                       ? customerSearch
                       : selectedCustomer
                       ? `${selectedCustomer.name}${selectedCustomer.phone ? ` (${selectedCustomer.phone})` : ''}`
-                      : 'Walk-in customer'
+                      : (isHindi ? 'वॉक-इन ग्राहक' : 'Walk-in customer')
                   }
                   onFocus={() => {
                     setCustomerDropdownOpen(true);
@@ -231,7 +236,7 @@ export function OrderCreate() {
                     setCustomerDropdownOpen(true);
                     setCustomerSearch(e.target.value);
                   }}
-                  placeholder="Search customers..."
+                  placeholder={isHindi ? 'ग्राहक खोजें...' : 'Search customers...'}
                   className="input"
                 />
                 {selectedCustomer && (
@@ -243,7 +248,7 @@ export function OrderCreate() {
                     }}
                     className="btn-secondary shrink-0 px-3 py-2 text-xs"
                   >
-                    Walk-in
+                    {isHindi ? 'वॉक-इन' : 'Walk-in'}
                   </button>
                 )}
               </div>
@@ -258,8 +263,8 @@ export function OrderCreate() {
                     }}
                     className="flex w-full items-center justify-between px-3.5 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50"
                   >
-                    <span className="font-medium text-slate-900 dark:text-slate-100">Walk-in customer</span>
-                    <span className="text-xs text-slate-400 dark:text-slate-500">Default</span>
+                    <span className="font-medium text-slate-900 dark:text-slate-100">{isHindi ? 'वॉक-इन ग्राहक' : 'Walk-in customer'}</span>
+                    <span className="text-xs text-slate-400 dark:text-slate-500">{isHindi ? 'डिफ़ॉल्ट' : 'Default'}</span>
                   </button>
                   {(customersData?.items || []).map((c) => (
                     <button
@@ -296,14 +301,14 @@ export function OrderCreate() {
 
           {/* Product Picker */}
           <div className="card p-5">
-            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">Add products</h2>
+            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">{isHindi ? 'सामान जोड़ें' : 'Add products'}</h2>
             <div className="relative mb-3">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
               <input
                 type="text"
                 value={productSearch}
                 onChange={(e) => setProductSearch(e.target.value)}
-                placeholder="Search products by name or SKU..."
+                placeholder={isHindi ? 'नाम या SKU से सामान खोजें...' : 'Search products by name or SKU...'}
                 className="input pl-9"
               />
             </div>
@@ -312,13 +317,13 @@ export function OrderCreate() {
               <div className="rounded-lg border border-dashed border-slate-200 dark:border-slate-800 px-4 py-8 text-center">
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   {debouncedProductSearch
-                    ? 'No matching active products found.'
-                    : 'No active products yet. Add a product before placing an order.'}
+                    ? (isHindi ? 'कोई मेल खाने वाला सक्रिय सामान नहीं मिला।' : 'No matching active products found.')
+                    : (isHindi ? 'अभी कोई सक्रिय सामान नहीं है। ऑर्डर देने से पहले सामान जोड़ें।' : 'No active products yet. Add a product before placing an order.')}
                 </p>
                 {!debouncedProductSearch && can(user?.role, 'product:write') && (
                   <Link to="/products/new" className="btn-secondary mt-3 inline-flex text-xs">
                     <Plus className="h-3.5 w-3.5" />
-                    Add product
+                    {isHindi ? 'सामान जोड़ें' : 'Add product'}
                   </Link>
                 )}
               </div>
@@ -372,23 +377,25 @@ export function OrderCreate() {
           {/* Order Items Table */}
           <div className="card overflow-hidden">
             <div className="border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Order items ({lines.length})</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                {isHindi ? `ऑर्डर आइटम (${lines.length})` : `Order items (${lines.length})`}
+              </h2>
             </div>
 
             {lines.length === 0 ? (
               <div className="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                Search and select products above to add items
+                {isHindi ? 'आइटम जोड़ने के लिए ऊपर सामान खोजें और चुनें' : 'Search and select products above to add items'}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-sm">
                   <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     <tr>
-                      <th className="px-4 py-3">Product</th>
-                      <th className="px-4 py-3">Unit price</th>
-                      <th className="px-4 py-3">Qty</th>
-                      <th className="px-4 py-3">Tax %</th>
-                      <th className="px-4 py-3">Line total</th>
+                      <th className="px-4 py-3">{isHindi ? 'सामान' : 'Product'}</th>
+                      <th className="px-4 py-3">{isHindi ? 'इकाई दाम' : 'Unit price'}</th>
+                      <th className="px-4 py-3">{isHindi ? 'मात्रा' : 'Qty'}</th>
+                      <th className="px-4 py-3">{isHindi ? 'टैक्स %' : 'Tax %'}</th>
+                      <th className="px-4 py-3">{isHindi ? 'कुल' : 'Line total'}</th>
                       <th className="px-4 py-3" />
                     </tr>
                   </thead>
@@ -461,24 +468,24 @@ export function OrderCreate() {
         {/* Right: Sticky Summary Card */}
         <div className="lg:col-span-1">
           <div className="card sticky top-20 p-5">
-            <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">Order Summary</h2>
+            <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">{isHindi ? 'ऑर्डर सारांश' : 'Order Summary'}</h2>
 
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between">
-                <dt className="text-slate-500 dark:text-slate-400">Customer</dt>
+                <dt className="text-slate-500 dark:text-slate-400">{isHindi ? 'ग्राहक' : 'Customer'}</dt>
                 <dd className="font-medium text-slate-900 dark:text-slate-100">
-                  {selectedCustomer ? selectedCustomer.name : 'Walk-in'}
+                  {selectedCustomer ? selectedCustomer.name : (isHindi ? 'वॉक-इन' : 'Walk-in')}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500 dark:text-slate-400">Subtotal</dt>
+                <dt className="text-slate-500 dark:text-slate-400">{isHindi ? 'उप-कुल' : 'Subtotal'}</dt>
                 <dd className="font-medium text-slate-900 dark:text-slate-100">{formatMoney(totals.subtotal)}</dd>
               </div>
 
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <label htmlFor="order-discount" className="text-slate-500 dark:text-slate-400">
-                    Discount (₹)
+                    {isHindi ? 'छूट (₹)' : 'Discount (₹)'}
                   </label>
                   <input
                     id="order-discount"
@@ -492,29 +499,29 @@ export function OrderCreate() {
                 </div>
                 {negativeDiscount && (
                   <p className="mt-1 text-right text-xs text-red-600 dark:text-red-400">
-                    Discount cannot be negative
+                    {isHindi ? 'छूट ऋणात्मक नहीं हो सकती' : 'Discount cannot be negative'}
                   </p>
                 )}
                 {totals.discountTooHigh && !negativeDiscount && (
                   <p className="mt-1 text-right text-xs text-red-600 dark:text-red-400">
-                    Discount cannot exceed subtotal
+                    {isHindi ? 'छूट उप-कुल से अधिक नहीं हो सकती' : 'Discount cannot exceed subtotal'}
                   </p>
                 )}
               </div>
 
               <div className="flex justify-between">
-                <dt className="text-slate-500 dark:text-slate-400">Tax</dt>
+                <dt className="text-slate-500 dark:text-slate-400">{isHindi ? 'टैक्स (GST)' : 'Tax'}</dt>
                 <dd className="font-medium text-slate-900 dark:text-slate-100">{formatMoney(totals.tax)}</dd>
               </div>
 
               <div className="flex items-baseline justify-between border-t border-slate-200 dark:border-slate-800 pt-3">
-                <dt className="text-base font-semibold text-slate-900 dark:text-slate-100">Grand total</dt>
+                <dt className="text-base font-semibold text-slate-900 dark:text-slate-100">{isHindi ? 'कुल राशि' : 'Grand total'}</dt>
                 <dd className="text-2xl font-bold text-slate-900 dark:text-slate-100">{formatMoney(totals.total)}</dd>
               </div>
             </dl>
 
             <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">
-              Final totals are verified and calculated on the server.
+              {isHindi ? 'अंतिम कुल राशि सर्वर पर सत्यापित और गणना की जाती है।' : 'Final totals are verified and calculated on the server.'}
             </p>
 
             <button
@@ -523,7 +530,7 @@ export function OrderCreate() {
               onClick={handlePlaceOrder}
               className="btn-primary mt-5 w-full py-2.5"
             >
-              {createMutation.isPending ? 'Placing...' : 'Place order'}
+              {createMutation.isPending ? (isHindi ? 'ऑर्डर लग रहा है...' : 'Placing...') : (isHindi ? 'ऑर्डर दें' : 'Place order')}
             </button>
           </div>
         </div>

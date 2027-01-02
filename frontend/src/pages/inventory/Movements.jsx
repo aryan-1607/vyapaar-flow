@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { inventoryApi } from '../../api/endpoints';
+import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime } from '../../utils/format';
 import { useDebounce } from '../../hooks/useDebounce';
 import { PageHeader } from '../../components/PageHeader';
@@ -19,6 +20,7 @@ const MOVEMENT_TYPES = [
 ];
 
 export function Movements() {
+  const { isHindi } = useI18n();
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
   const [page, setPage] = useState(1);
@@ -39,12 +41,12 @@ export function Movements() {
   const columns = [
     {
       key: 'created_at',
-      header: 'When',
+      header: isHindi ? 'कब' : 'When',
       render: (r) => formatDateTime(r.created_at),
     },
     {
       key: 'product',
-      header: 'Product',
+      header: isHindi ? 'सामान' : 'Product',
       render: (r) => (
         <Link to={`/products/${r.product_id}`} className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
           {r.product_name} <span className="font-normal text-slate-400 dark:text-slate-500">({r.sku})</span>
@@ -53,12 +55,12 @@ export function Movements() {
     },
     {
       key: 'type',
-      header: 'Type',
+      header: isHindi ? 'प्रकार' : 'Type',
       render: (r) => <StatusBadge value={r.type} />,
     },
     {
       key: 'quantity',
-      header: 'Qty',
+      header: isHindi ? 'मात्रा' : 'Qty',
       render: (r) => (
         <span
           className={`font-semibold ${
@@ -71,16 +73,16 @@ export function Movements() {
     },
     {
       key: 'before_after',
-      header: 'Before → After',
+      header: isHindi ? 'पहले → बाद में' : 'Before → After',
       render: (r) => `${r.before_qty} → ${r.after_qty}`,
     },
     {
       key: 'ref',
-      header: 'Reference',
+      header: isHindi ? 'संदर्भ' : 'Reference',
       render: (r) =>
         r.ref_type === 'order' && r.ref_id ? (
           <Link to={`/orders/${r.ref_id}`} className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
-            {r.note || 'View order'}
+            {r.note || (isHindi ? 'ऑर्डर देखें' : 'View order')}
           </Link>
         ) : (
           r.note || '-'
@@ -88,7 +90,7 @@ export function Movements() {
     },
     {
       key: 'user_name',
-      header: 'By',
+      header: isHindi ? 'द्वारा' : 'By',
       render: (r) => r.user_name || '-',
     },
   ];
@@ -96,11 +98,11 @@ export function Movements() {
   return (
     <div>
       <PageHeader
-        title="Stock Movements"
-        subtitle="Immutable ledger of every stock change"
+        title={isHindi ? 'स्टॉक आवाजाही' : 'Stock Movements'}
+        subtitle={isHindi ? 'हर स्टॉक बदलाव का स्थायी लेजर' : 'Immutable ledger of every stock change'}
         actions={
           <Link to="/inventory" className="btn-secondary">
-            ← Back to Inventory
+            {isHindi ? '← स्टॉक पर वापस जाएं' : '← Back to Inventory'}
           </Link>
         }
       />
@@ -115,7 +117,7 @@ export function Movements() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by product, SKU, type, qty, reference, or user..."
+            placeholder={isHindi ? 'सामान, SKU, प्रकार, मात्रा, संदर्भ या उपयोगकर्ता से खोजें...' : 'Search by product, SKU, type, qty, reference, or user...'}
             className="input pl-9"
           />
         </div>
@@ -125,10 +127,10 @@ export function Movements() {
             setType(e.target.value);
             setPage(1);
           }}
-          aria-label="Filter by movement type"
+          aria-label={isHindi ? 'आवाजाही प्रकार से फ़िल्टर करें' : 'Filter by movement type'}
           className="input w-auto min-w-[200px]"
         >
-          <option value="">All types</option>
+          <option value="">{isHindi ? 'सभी प्रकार' : 'All types'}</option>
           {MOVEMENT_TYPES.map((t) => (
             <option key={t} value={t}>
               {t}
@@ -142,7 +144,7 @@ export function Movements() {
         rows={data?.items || []}
         loading={isLoading}
         error={error}
-        emptyMessage="No stock movements found."
+        emptyMessage={isHindi ? 'कोई स्टॉक आवाजाही नहीं मिली।' : 'No stock movements found.'}
         pagination={
           data
             ? {

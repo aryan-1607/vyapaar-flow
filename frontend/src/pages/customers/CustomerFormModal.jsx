@@ -5,11 +5,13 @@ import toast from 'react-hot-toast';
 import { Modal } from '../../components/Modal';
 import { FormField } from '../../components/FormField';
 import { customersApi } from '../../api/endpoints';
+import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../utils/errors';
 
 export function CustomerFormModal({ open, onClose, customer = null, onSuccess }) {
   const isEdit = Boolean(customer);
   const queryClient = useQueryClient();
+  const { isHindi } = useI18n();
   const [sameAsBilling, setSameAsBilling] = useState(false);
 
   const {
@@ -99,64 +101,64 @@ export function CustomerFormModal({ open, onClose, customer = null, onSuccess })
     <Modal
       open={open}
       onClose={mutation.isPending ? undefined : onClose}
-      title={isEdit ? `Edit: ${customer.name}` : 'Add customer'}
+      title={isEdit ? (isHindi ? `बदलें: ${customer.name}` : `Edit: ${customer.name}`) : (isHindi ? 'नया ग्राहक जोड़ें' : 'Add customer')}
       width="lg"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField
-            label="Name"
+            label={isHindi ? 'नाम' : 'Name'}
             type="text"
-            placeholder="e.g. Amit General Store"
+            placeholder={isHindi ? 'उदा. अमित जनरल स्टोर' : 'e.g. Amit General Store'}
             error={errors.name?.message}
             {...register('name', {
-              required: 'Required',
-              maxLength: { value: 200, message: 'Max 200 characters' },
+              required: isHindi ? 'आवश्यक' : 'Required',
+              maxLength: { value: 200, message: isHindi ? 'अधिकतम 200 अक्षर' : 'Max 200 characters' },
             })}
           />
 
           <FormField
-            label="Email"
+            label={isHindi ? 'ईमेल' : 'Email'}
             type="email"
             placeholder="optional@example.com"
             error={errors.email?.message}
             {...register('email', {
               pattern: {
                 value: /^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                message: 'Enter a valid email address',
+                message: isHindi ? 'सही ईमेल पता दर्ज करें' : 'Enter a valid email address',
               },
             })}
           />
 
           <FormField
-            label="Phone"
+            label={isHindi ? 'फ़ोन नंबर' : 'Phone'}
             type="text"
             placeholder="+91 98765 43210"
             error={errors.phone?.message}
             {...register('phone', {
-              maxLength: { value: 30, message: 'Max 30 characters' },
+              maxLength: { value: 30, message: isHindi ? 'अधिकतम 30 अक्षर' : 'Max 30 characters' },
             })}
           />
 
           <FormField
-            label="Tax / GST ID"
+            label={isHindi ? 'टैक्स / GST ID' : 'Tax / GST ID'}
             type="text"
-            placeholder="Optional GSTIN"
+            placeholder={isHindi ? 'वैकल्पिक GSTIN' : 'Optional GSTIN'}
             error={errors.taxId?.message}
             {...register('taxId', {
-              maxLength: { value: 50, message: 'Max 50 characters' },
+              maxLength: { value: 50, message: isHindi ? 'अधिकतम 50 अक्षर' : 'Max 50 characters' },
             })}
           />
         </div>
 
         <FormField
-          label="Billing address"
+          label={isHindi ? 'बिलिंग पता' : 'Billing address'}
           as="textarea"
           rows={2}
-          placeholder="Optional billing address"
+          placeholder={isHindi ? 'वैकल्पिक बिलिंग पता' : 'Optional billing address'}
           error={errors.billingAddress?.message}
           {...register('billingAddress', {
-            maxLength: { value: 500, message: 'Max 500 characters' },
+            maxLength: { value: 500, message: isHindi ? 'अधिकतम 500 अक्षर' : 'Max 500 characters' },
           })}
         />
 
@@ -168,30 +170,30 @@ export function CustomerFormModal({ open, onClose, customer = null, onSuccess })
               onChange={(e) => setSameAsBilling(e.target.checked)}
               className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-500"
             />
-            Shipping = Billing address
+            {isHindi ? 'शिपिंग = बिलिंग पता' : 'Shipping = Billing address'}
           </label>
 
           <FormField
-            label="Shipping address"
+            label={isHindi ? 'शिपिंग पता' : 'Shipping address'}
             as="textarea"
             rows={2}
             disabled={sameAsBilling}
-            placeholder="Optional shipping address"
+            placeholder={isHindi ? 'वैकल्पिक शिपिंग पता' : 'Optional shipping address'}
             error={errors.shippingAddress?.message}
             {...register('shippingAddress', {
-              maxLength: { value: 500, message: 'Max 500 characters' },
+              maxLength: { value: 500, message: isHindi ? 'अधिकतम 500 अक्षर' : 'Max 500 characters' },
             })}
           />
         </div>
 
         <FormField
-          label="Notes"
+          label={isHindi ? 'नोट्स' : 'Notes'}
           as="textarea"
           rows={2}
-          placeholder="Optional notes..."
+          placeholder={isHindi ? 'वैकल्पिक नोट्स...' : 'Optional notes...'}
           error={errors.notes?.message}
           {...register('notes', {
-            maxLength: { value: 2000, message: 'Max 2000 characters' },
+            maxLength: { value: 2000, message: isHindi ? 'अधिकतम 2000 अक्षर' : 'Max 2000 characters' },
           })}
         />
 
@@ -202,10 +204,10 @@ export function CustomerFormModal({ open, onClose, customer = null, onSuccess })
             disabled={mutation.isPending}
             onClick={onClose}
           >
-            Cancel
+            {isHindi ? 'रद्द करें' : 'Cancel'}
           </button>
           <button type="submit" className="btn-primary" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Saving...' : 'Save'}
+            {mutation.isPending ? (isHindi ? 'सेव हो रहा है...' : 'Saving...') : (isHindi ? 'सेव करें' : 'Save')}
           </button>
         </div>
       </form>

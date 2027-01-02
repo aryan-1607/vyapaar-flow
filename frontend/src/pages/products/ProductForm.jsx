@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { inventoryApi, productsApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { can } from '../../utils/permissions';
 import { getErrorMessage } from '../../utils/errors';
 import { toNumber } from '../../utils/format';
@@ -18,6 +19,7 @@ export function ProductForm() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { isHindi } = useI18n();
   const [submitting, setSubmitting] = useState(false);
 
   const allowed = can(user?.role, 'product:write');
@@ -149,33 +151,33 @@ export function ProductForm() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        title={isEdit ? `Edit: ${existing?.name || 'Product'}` : 'New Product'}
-        subtitle={isEdit ? 'Update product details' : 'Add a new product to your catalog'}
+        title={isEdit ? (isHindi ? `बदलें: ${existing?.name || 'सामान'}` : `Edit: ${existing?.name || 'Product'}`) : (isHindi ? 'नया सामान' : 'New Product')}
+        subtitle={isEdit ? (isHindi ? 'सामान का विवरण अपडेट करें' : 'Update product details') : (isHindi ? 'अपने कैटलॉग में नया सामान जोड़ें' : 'Add a new product to your catalog')}
       />
 
       <form onSubmit={handleSubmit(onSubmit)} className="card p-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <FormField
-            label="SKU"
+            label={isHindi ? 'कोड (SKU)' : 'SKU'}
             type="text"
             placeholder="e.g. PEN-BLK-01"
             error={errors.sku?.message}
-            {...register('sku', { required: 'Required', maxLength: { value: 64, message: 'Max 64 characters' } })}
+            {...register('sku', { required: isHindi ? 'आवश्यक' : 'Required', maxLength: { value: 64, message: isHindi ? 'अधिकतम 64 अक्षर' : 'Max 64 characters' } })}
           />
 
           <FormField
-            label="Name"
+            label={isHindi ? 'नाम' : 'Name'}
             type="text"
-            placeholder="e.g. Gel Pen Black"
+            placeholder={isHindi ? 'उदा. जेल पेन ब्लैक' : 'e.g. Gel Pen Black'}
             error={errors.name?.message}
-            {...register('name', { required: 'Required', maxLength: { value: 200, message: 'Max 200 characters' } })}
+            {...register('name', { required: isHindi ? 'आवश्यक' : 'Required', maxLength: { value: 200, message: isHindi ? 'अधिकतम 200 अक्षर' : 'Max 200 characters' } })}
           />
 
           <FormField
-            label="Unit"
+            label={isHindi ? 'इकाई (Unit)' : 'Unit'}
             as="select"
             error={errors.unit?.message}
-            {...register('unit', { required: 'Required' })}
+            {...register('unit', { required: isHindi ? 'आवश्यक' : 'Required' })}
           >
             <option value="pcs">pcs</option>
             <option value="kg">kg</option>
@@ -183,83 +185,83 @@ export function ProductForm() {
           </FormField>
 
           <FormField
-            label="Reorder level"
+            label={isHindi ? 'रीऑर्डर स्तर' : 'Reorder level'}
             type="number"
             min="0"
             step="1"
-            hint="Alert when stock falls to or below this level"
+            hint={isHindi ? 'स्टॉक इस स्तर पर या इससे नीचे जाने पर अलर्ट' : 'Alert when stock falls to or below this level'}
             error={errors.reorderLevel?.message}
             {...register('reorderLevel', {
-              min: { value: 0, message: 'Must be 0 or greater' },
-              validate: (v) => Number.isInteger(Number(v)) || 'Must be an integer',
+              min: { value: 0, message: isHindi ? '0 या अधिक होना चाहिए' : 'Must be 0 or greater' },
+              validate: (v) => Number.isInteger(Number(v)) || (isHindi ? 'पूर्णांक होना चाहिए' : 'Must be an integer'),
             })}
           />
 
           <FormField
-            label="Cost price (₹)"
+            label={isHindi ? 'लागत मूल्य (₹)' : 'Cost price (₹)'}
             type="number"
             min="0"
             max="9999999.99"
             step="0.01"
             error={errors.costPrice?.message}
             {...register('costPrice', {
-              required: 'Required',
-              min: { value: 0, message: 'Must be 0 or greater' },
-              max: { value: 9999999.99, message: 'Must be less than 1,00,00,000' },
+              required: isHindi ? 'आवश्यक' : 'Required',
+              min: { value: 0, message: isHindi ? '0 या अधिक होना चाहिए' : 'Must be 0 or greater' },
+              max: { value: 9999999.99, message: isHindi ? '1,00,00,000 से कम होना चाहिए' : 'Must be less than 1,00,00,000' },
             })}
           />
 
           <FormField
-            label="Selling price (₹)"
+            label={isHindi ? 'बिक्री मूल्य (₹)' : 'Selling price (₹)'}
             type="number"
             min="0"
             max="9999999.99"
             step="0.01"
             error={errors.sellPrice?.message}
             {...register('sellPrice', {
-              required: 'Required',
-              min: { value: 0, message: 'Must be 0 or greater' },
-              max: { value: 9999999.99, message: 'Must be less than 1,00,00,000' },
+              required: isHindi ? 'आवश्यक' : 'Required',
+              min: { value: 0, message: isHindi ? '0 या अधिक होना चाहिए' : 'Must be 0 or greater' },
+              max: { value: 9999999.99, message: isHindi ? '1,00,00,000 से कम होना चाहिए' : 'Must be less than 1,00,00,000' },
             })}
           />
 
           <FormField
-            label="Tax %"
+            label={isHindi ? 'टैक्स %' : 'Tax %'}
             type="number"
             min="0"
             max="100"
             step="0.01"
             error={errors.taxPct?.message}
             {...register('taxPct', {
-              min: { value: 0, message: 'Must be between 0 and 100' },
-              max: { value: 100, message: 'Must be between 0 and 100' },
+              min: { value: 0, message: isHindi ? '0 से 100 के बीच होना चाहिए' : 'Must be between 0 and 100' },
+              max: { value: 100, message: isHindi ? '0 से 100 के बीच होना चाहिए' : 'Must be between 0 and 100' },
             })}
           />
 
           {!isEdit && (
             <FormField
-              label="Opening stock"
+              label={isHindi ? 'शुरुआती स्टॉक' : 'Opening stock'}
               type="number"
               min="0"
               step="1"
-              hint="Recorded as a PURCHASE_IN entry in the stock ledger"
+              hint={isHindi ? 'स्टॉक लेजर में PURCHASE_IN प्रविष्टि के रूप में दर्ज' : 'Recorded as a PURCHASE_IN entry in the stock ledger'}
               error={errors.openingStock?.message}
               {...register('openingStock', {
-                min: { value: 0, message: 'Must be 0 or greater' },
-                validate: (v) => Number.isInteger(Number(v)) || 'Must be an integer',
+                min: { value: 0, message: isHindi ? '0 या अधिक होना चाहिए' : 'Must be 0 or greater' },
+                validate: (v) => Number.isInteger(Number(v)) || (isHindi ? 'पूर्णांक होना चाहिए' : 'Must be an integer'),
               })}
             />
           )}
 
           <div className="md:col-span-2">
             <FormField
-              label="Description"
+              label={isHindi ? 'विवरण' : 'Description'}
               as="textarea"
               rows={3}
-              placeholder="Optional description..."
+              placeholder={isHindi ? 'वैकल्पिक विवरण...' : 'Optional description...'}
               error={errors.description?.message}
               {...register('description', {
-                maxLength: { value: 2000, message: 'Max 2000 characters' },
+                maxLength: { value: 2000, message: isHindi ? 'अधिकतम 2000 अक्षर' : 'Max 2000 characters' },
               })}
             />
           </div>
@@ -272,10 +274,10 @@ export function ProductForm() {
             disabled={submitting}
             onClick={() => navigate(-1)}
           >
-            Cancel
+            {isHindi ? 'रद्द करें' : 'Cancel'}
           </button>
           <button type="submit" className="btn-primary" disabled={submitting}>
-            {submitting ? 'Saving...' : 'Save'}
+            {submitting ? (isHindi ? 'सेव हो रहा है...' : 'Saving...') : (isHindi ? 'सेव करें' : 'Save')}
           </button>
         </div>
       </form>

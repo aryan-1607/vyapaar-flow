@@ -31,6 +31,7 @@ import toast from 'react-hot-toast';
 import { aiApi } from '../../api/endpoints';
 import { streamChat } from '../../api/aiStream';
 import { useAuth } from '../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { useDebounce } from '../../hooks/useDebounce';
 import { getErrorMessage } from '../../utils/errors';
 import { buildSuggestedPrompts, fallbackReasonLabel, formatChartValue } from '../../utils/ai';

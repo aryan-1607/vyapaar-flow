@@ -18,6 +18,7 @@ import {
 import toast from 'react-hot-toast';
 import { aiApi, customersApi, productsApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime, formatMoney } from '../../utils/format';
 import { getErrorMessage } from '../../utils/errors';
 import { PageHeader } from '../../components/PageHeader';
@@ -103,6 +104,7 @@ function draftFromExtracted(doc) {
 
 export function AiDocuments() {
   const { user } = useAuth();
+  const { isHindi } = useI18n();
   const qc = useQueryClient();
   const currency = user?.organization?.currency || 'INR';
   const fileRef = useRef(null);
@@ -339,8 +341,12 @@ export function AiDocuments() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="AI Documents"
-        subtitle="Extract purchase bills and sales invoices, review every field, then confirm to update stock or create an order"
+        title={isHindi ? 'AI दस्तावेज़' : 'AI Documents'}
+        subtitle={
+          isHindi
+            ? 'खरीद बिल और बिक्री चालान निकालें, हर फ़ील्ड की जांच करें, फिर स्टॉक अपडेट करने या ऑर्डर बनाने के लिए पुष्टि करें'
+            : 'Extract purchase bills and sales invoices, review every field, then confirm to update stock or create an order'
+        }
       />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">

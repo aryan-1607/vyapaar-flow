@@ -13,13 +13,19 @@ const STEPS = [
 
 export function OnboardingLayout() {
   const { user, logout } = useAuth();
-  const { t } = useI18n();
+  const { t, isHindi } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
 
+  const steps = [
+    { path: '/onboarding/verify-email', number: 1, label: isHindi ? 'ईमेल OTP' : 'Email OTP' },
+    { path: '/onboarding/organization', number: 2, label: isHindi ? 'संगठन प्रोफ़ाइल' : 'Organization Profile' },
+    { path: '/onboarding/inventory-type', number: 3, label: isHindi ? 'स्टॉक फोकस' : 'Inventory Focus' },
+  ];
+
   const currentIdx = Math.max(
     0,
-    STEPS.findIndex((s) => location.pathname.startsWith(s.path))
+    steps.findIndex((s) => location.pathname.startsWith(s.path))
   );
 
   const handleLogout = () => {
@@ -36,7 +42,9 @@ export function OnboardingLayout() {
             <BrandLogo className="h-9 w-9 shadow-xs" rounded="rounded-lg" />
             <div>
               <p className="text-sm font-bold text-slate-900 dark:text-slate-100">VyaparFlow</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Workspace Setup</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {isHindi ? 'कार्यक्षेत्र सेटअप' : 'Workspace Setup'}
+              </p>
             </div>
           </div>
 
@@ -57,9 +65,9 @@ export function OnboardingLayout() {
 
       {/* Progress Stepper */}
       <div className="mx-auto max-w-4xl px-4 pt-8 sm:px-6">
-        <nav aria-label="Onboarding progress" className="mb-8">
+        <nav aria-label={isHindi ? 'ऑनबोर्डिंग प्रगति' : 'Onboarding progress'} className="mb-8">
           <ol className="flex items-center justify-between gap-2">
-            {STEPS.map((step, idx) => {
+            {steps.map((step, idx) => {
               const isEmailStep = step.path === '/onboarding/verify-email';
               const done = isEmailStep ? Boolean(user?.emailVerified) : idx < currentIdx;
               const active = idx === currentIdx;

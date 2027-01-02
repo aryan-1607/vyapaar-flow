@@ -28,6 +28,7 @@ import toast from 'react-hot-toast';
 import { aiApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime, formatMoney } from '../../utils/format';
 import { getErrorMessage } from '../../utils/errors';
 import { PageHeader } from '../../components/PageHeader';
@@ -75,6 +76,7 @@ function pctLabel(v) {
 export function AiInsights() {
   const { user } = useAuth();
   const { isDark } = useTheme();
+  const { isHindi } = useI18n();
   const currency = user?.organization?.currency || 'INR';
   const [search, setSearch] = useState('');
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -147,12 +149,16 @@ export function AiInsights() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="AI Insights"
-        subtitle="Proactive workspace digest, change drivers, demand forecasts, reorder suggestions and unusual activity alerts"
+        title={isHindi ? 'AI सुझाव' : 'AI Insights'}
+        subtitle={
+          isHindi
+            ? 'दैनिक कार्यक्षेत्र सारांश, बदलाव के कारण, मांग पूर्वानुमान, रीऑर्डर सुझाव और असामान्य गतिविधि अलर्ट'
+            : 'Proactive workspace digest, change drivers, demand forecasts, reorder suggestions and unusual activity alerts'
+        }
         actions={
           <button type="button" onClick={refreshAll} className="btn-secondary">
             <RefreshCw className="h-4 w-4" />
-            Refresh
+            {isHindi ? 'रीफ़्रेश करें' : 'Refresh'}
           </button>
         }
       />
@@ -163,15 +169,19 @@ export function AiInsights() {
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
             <div>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Daily workspace digest</h2>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                {isHindi ? 'दैनिक कार्यक्षेत्र सारांश' : 'Daily workspace digest'}
+              </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                What needs your attention today — every number comes from your workspace data
+                {isHindi
+                  ? 'आज जिस पर ध्यान देना ज़रूरी है — हर संख्या आपके कार्यक्षेत्र डेटा से आती है'
+                  : 'What needs your attention today — every number comes from your workspace data'}
               </p>
             </div>
           </div>
           {digest?.generatedAt && (
             <span className="text-[11px] text-slate-400 dark:text-slate-500">
-              Generated {formatDateTime(digest.generatedAt)}
+              {isHindi ? `तैयार: ${formatDateTime(digest.generatedAt)}` : `Generated ${formatDateTime(digest.generatedAt)}`}
             </span>
           )}
         </div>
@@ -190,14 +200,16 @@ export function AiInsights() {
 
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Revenue (month)</p>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{isHindi ? 'आय (महीना)' : 'Revenue (month)'}</p>
                 <p className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100">
                   {formatMoney(digest.metrics.month_revenue, digest.currency || currency)}
                 </p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500">{digest.metrics.month_orders} orders</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                  {digest.metrics.month_orders} {isHindi ? 'ऑर्डर' : 'orders'}
+                </p>
               </div>
               <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">vs last month</p>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{isHindi ? 'पिछले महीने की तुलना में' : 'vs last month'}</p>
                 <p className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100">
                   {pctLabel(digest.metrics.revenue_pct_change)}
                 </p>
@@ -207,37 +219,39 @@ export function AiInsights() {
                 </p>
               </div>
               <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Gross profit</p>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{isHindi ? 'कुल लाभ' : 'Gross profit'}</p>
                 <p className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100">
                   {formatMoney(digest.metrics.gross_profit, digest.currency || currency)}
                 </p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500">{digest.metrics.margin_pct}% margin</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500">{digest.metrics.margin_pct}% {isHindi ? 'मार्जिन' : 'margin'}</p>
               </div>
               <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Receivables</p>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{isHindi ? 'बकाया राशि' : 'Receivables'}</p>
                 <p className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100">
                   {formatMoney(digest.metrics.receivables_outstanding, digest.currency || currency)}
                 </p>
                 <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                  {digest.metrics.unpaid_orders} unpaid, {digest.metrics.partial_orders} partial
+                  {isHindi
+                    ? `${digest.metrics.unpaid_orders} अवैतनिक, ${digest.metrics.partial_orders} आंशिक`
+                    : `${digest.metrics.unpaid_orders} unpaid, ${digest.metrics.partial_orders} partial`}
                 </p>
               </div>
               <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Low stock</p>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{isHindi ? 'कम स्टॉक' : 'Low stock'}</p>
                 <p className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100">
                   {digest.metrics.low_stock_count}
                 </p>
                 <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                  {digest.metrics.out_of_stock_count} out of stock
+                  {digest.metrics.out_of_stock_count} {isHindi ? 'स्टॉक ख़त्म' : 'out of stock'}
                 </p>
               </div>
               <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Reorders</p>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{isHindi ? 'रीऑर्डर' : 'Reorders'}</p>
                 <p className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100">
                   {digest.metrics.reorder_count}
                 </p>
                 <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                  {digest.metrics.high_urgency_reorders} high urgency
+                  {digest.metrics.high_urgency_reorders} {isHindi ? 'उच्च प्राथमिकता' : 'high urgency'}
                 </p>
               </div>
             </div>
@@ -254,7 +268,9 @@ export function AiInsights() {
                 </div>
               </div>
               <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-                <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Revenue · last 7 days</p>
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  {isHindi ? 'आय · पिछले 7 दिन' : 'Revenue · last 7 days'}
+                </p>
                 <div className="mt-2 h-36 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={digest.sparkline || []} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
@@ -295,9 +311,13 @@ export function AiInsights() {
           <div className="flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
             <div>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Why did it change?</h2>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                {isHindi ? 'यह क्यों बदला?' : 'Why did it change?'}
+              </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Order volume vs average order value effects, plus the products that moved the number
+                {isHindi
+                  ? 'ऑर्डर की मात्रा बनाम औसत ऑर्डर मूल्य का प्रभाव, और वे उत्पाद जिन्होंने संख्या बदली'
+                  : 'Order volume vs average order value effects, plus the products that moved the number'}
               </p>
             </div>
           </div>
@@ -341,7 +361,7 @@ export function AiInsights() {
                 <p className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100">{fmtWhyValue(why.previous)}</p>
               </div>
               <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Change</p>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{isHindi ? 'बदलाव' : 'Change'}</p>
                 <p className={`mt-1 flex items-center gap-1 text-lg font-bold ${why.delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                   {why.delta >= 0 ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
                   {why.delta >= 0 ? '+' : '-'}

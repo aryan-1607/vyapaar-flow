@@ -5,10 +5,12 @@ import { ArrowRight, CheckCircle2, Edit2, Eye, EyeOff, Mail, Send, ShieldCheck }
 import toast from 'react-hot-toast';
 import { authApi } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../utils/errors';
 
 export function VerifyEmail() {
   const { user, setUser } = useAuth();
+  const { isHindi } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -182,8 +184,8 @@ export function VerifyEmail() {
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-xs font-medium text-indigo-100">Security Verification</p>
-              <h1 className="truncate text-lg font-bold">Welcome, {user?.name}!</h1>
+              <p className="text-xs font-medium text-indigo-100">{isHindi ? 'सुरक्षा सत्यापन' : 'Security Verification'}</p>
+              <h1 className="truncate text-lg font-bold">{isHindi ? `स्वागत है, ${user?.name}!` : `Welcome, ${user?.name}!`}</h1>
               <p className="truncate text-xs text-indigo-100">{otpTargetEmail || user?.email}</p>
             </div>
           </div>
@@ -192,8 +194,11 @@ export function VerifyEmail() {
         <div className="p-6 sm:p-8">
           {user?.pendingEmail && (
             <div className="mb-4 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/15 px-3.5 py-2.5 text-sm text-amber-800 dark:text-amber-300">
-              Pending email change: verify <span className="font-semibold">{user.pendingEmail}</span> to switch from{' '}
-              <span className="font-medium">{user.email}</span>.
+              {isHindi ? (
+                <>लंबित ईमेल बदलाव: <span className="font-medium">{user.email}</span> से बदलने के लिए <span className="font-semibold">{user.pendingEmail}</span> सत्यापित करें।</>
+              ) : (
+                <>Pending email change: verify <span className="font-semibold">{user.pendingEmail}</span> to switch from{' '}<span className="font-medium">{user.email}</span>.</>
+              )}
             </div>
           )}
 
@@ -210,15 +215,21 @@ export function VerifyEmail() {
                   <Mail className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Change verification email</h2>
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                    {isHindi ? 'सत्यापन ईमेल बदलें' : 'Change verification email'}
+                  </h2>
                   <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                    Enter the email address where you want to receive the 8-digit verification code.
+                    {isHindi
+                      ? 'वह ईमेल पता दर्ज करें जहाँ आप 8-अंकों का सत्यापन कोड प्राप्त करना चाहते हैं।'
+                      : 'Enter the email address where you want to receive the 8-digit verification code.'}
                   </p>
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Email address</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                  {isHindi ? 'ईमेल पता' : 'Email address'}
+                </label>
                 <input
                   type="email"
                   value={emailInput}
@@ -238,7 +249,7 @@ export function VerifyEmail() {
                   }}
                   className="btn-secondary"
                 >
-                  Cancel
+                  {isHindi ? 'रद्द करें' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
@@ -246,10 +257,10 @@ export function VerifyEmail() {
                   className="btn-primary flex-1 py-2.5"
                 >
                   {sendOtpMutation.isPending
-                    ? 'Sending OTP...'
+                    ? (isHindi ? 'OTP भेजा जा रहा है...' : 'Sending OTP...')
                     : resendSeconds > 0
-                      ? `Wait ${resendSeconds}s`
-                      : 'Send 8-Digit OTP'}
+                      ? (isHindi ? `${resendSeconds} सेकंड रुकें` : `Wait ${resendSeconds}s`)
+                      : (isHindi ? '8-अंकों का OTP भेजें' : 'Send 8-Digit OTP')}
                 </button>
               </div>
             </form>
@@ -304,10 +315,15 @@ export function VerifyEmail() {
                     <ShieldCheck className="h-5 w-5" />
                   </div>
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Enter your 8-digit code</h2>
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                      {isHindi ? 'अपना 8-अंकों का कोड दर्ज करें' : 'Enter your 8-digit code'}
+                    </h2>
                     <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                      A verification code was sent to{' '}
-                      <span className="font-semibold text-slate-800 dark:text-slate-200">{otpTargetEmail}</span>. Check your inbox (or spam folder).
+                      {isHindi ? (
+                        <>सत्यापन कोड <span className="font-semibold text-slate-800 dark:text-slate-200">{otpTargetEmail}</span> पर भेजा गया है। अपना इनबॉक्स (या स्पैम फ़ोल्डर) जांचें।</>
+                      ) : (
+                        <>A verification code was sent to{' '}<span className="font-semibold text-slate-800 dark:text-slate-200">{otpTargetEmail}</span>. Check your inbox (or spam folder).</>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -321,14 +337,14 @@ export function VerifyEmail() {
                   className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
                   <Edit2 className="h-3.5 w-3.5" />
-                  Edit
+                  {isHindi ? 'बदलें' : 'Edit'}
                 </button>
               </div>
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
                   <label className="block text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    8-Digit Email OTP
+                    {isHindi ? '8-अंकों का ईमेल OTP' : '8-Digit Email OTP'}
                   </label>
                   <button
                     type="button"
@@ -336,7 +352,7 @@ export function VerifyEmail() {
                     className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
                   >
                     {showOtp ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                    {showOtp ? 'Hide' : 'Show'}
+                    {showOtp ? (isHindi ? 'छुपाएं' : 'Hide') : (isHindi ? 'दिखाएं' : 'Show')}
                   </button>
                 </div>
                 <div className="grid grid-cols-8 gap-1.5 sm:gap-2.5" onPaste={handlePaste}>
@@ -361,9 +377,11 @@ export function VerifyEmail() {
               </div>
 
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span>Didn&apos;t receive the email?</span>
+                <span>{isHindi ? 'ईमेल नहीं मिला?' : "Didn't receive the email?"}</span>
                 {resendSeconds > 0 ? (
-                  <span className="font-medium text-slate-600 dark:text-slate-400">Resend OTP in {resendSeconds}s</span>
+                  <span className="font-medium text-slate-600 dark:text-slate-400">
+                    {isHindi ? `${resendSeconds} सेकंड में OTP फिर से भेजें` : `Resend OTP in ${resendSeconds}s`}
+                  </span>
                 ) : (
                   <button
                     type="button"
@@ -371,14 +389,18 @@ export function VerifyEmail() {
                     onClick={() => sendOtpMutation.mutate(otpTargetEmail)}
                     className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                   >
-                    {sendOtpMutation.isPending ? 'Sending...' : 'Resend OTP'}
+                    {sendOtpMutation.isPending
+                      ? (isHindi ? 'भेजा जा रहा है...' : 'Sending...')
+                      : (isHindi ? 'OTP फिर से भेजें' : 'Resend OTP')}
                   </button>
                 )}
               </div>
 
               <button type="submit" disabled={!canVerify} className="btn-primary w-full py-2.5">
                 <CheckCircle2 className="h-4 w-4" />
-                {verifyOtpMutation.isPending ? 'Verifying...' : 'Verify & Continue'}
+                {verifyOtpMutation.isPending
+                  ? (isHindi ? 'सत्यापित हो रहा है...' : 'Verifying...')
+                  : (isHindi ? 'सत्यापित करें और आगे बढ़ें' : 'Verify & Continue')}
               </button>
             </form>
           )}
